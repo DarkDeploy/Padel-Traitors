@@ -1,7 +1,8 @@
 import { getDare, getFaithfulMission } from './missions';
 import { schedule } from './americano';
 import type { AmericanoState } from './americano';
-import type { CurrentRound, PlayerHistory, RoundRecord, Session } from './types';
+import type { KingState } from './king';
+import type { CurrentRound, GameResult, PlayerHistory, RoundRecord, Session } from './types';
 
 export const STORAGE_KEY = 'padel-traitors:session';
 
@@ -31,7 +32,7 @@ function isRoundRecord(v: unknown): v is RoundRecord {
   if (!isString(v.faithfulMissionId) || !getFaithfulMission(v.faithfulMissionId)) return false;
   if (!isString(v.courtDareId) || !getDare(v.courtDareId)) return false;
   if (v.sideDareId !== null && (!isString(v.sideDareId) || !getDare(v.sideDareId))) return false;
-  if (!isStringArray(v.traitors) || v.traitors.length < 1) return false;
+  if (!isStringArray(v.players) || !isStringArray(v.traitors) || v.traitors.length < 1) return false;
   return v.winner === null || v.winner === 'faithful' || v.winner === 'traitors';
 }
 
@@ -42,6 +43,18 @@ function isAmericano(v: unknown, playerIds: Set<string>): v is AmericanoState {
   if (!Array.isArray(v.results) || v.results.length !== schedule(v.playerIds.length).length) return false;
   const max = v.pointsPerMatch;
   return v.results.every((r) => r === null || (isCount(r) && r <= max));
+}
+
+function isGameResult(v: unknown): v is GameResult {
+  if (!isObject(v) || (v.mode !== 'americano' && v.mode !== 'king') || !Array.isArray(v.scores)) return false;
+  return v.scores.every((s) => isObject(s) && isString(s.name) && isCount(s.points));
+}
+
+function isKing(v: unknown, playerIds: Set<string>): v is KingState {
+  if (!isObject(v) || !isCount(v.challengeTo) || v.challengeTo < 1 || !isCount(v.holdPoints) || v.holdPoints < 1) return false;
+  if (!isStringArray(v.order) || v.order.length < 4 || !v.order.every((id) => playerIds.has(id))) return false;
+  if (new Set(v.order).size !== v.order.length) return false;
+  return Array.isArray(v.log) && v.log.every((o) => o === 'held' || o === 'won');
 }
 
 function isCurrentRound(v: unknown, playerIds: Set<string>): v is CurrentRound {
@@ -61,7 +74,7 @@ function isCurrentRound(v: unknown, playerIds: Set<string>): v is CurrentRound {
 
 /** Validates unknown data as a Session. Returns null for anything malformed or from an older version. */
 export function parseSession(data: unknown): Session | null {
-  if (!isObject(data) || data.version !== 8) return null;
+  if (!isObject(data) || data.version !== 9) return null;
   const { players, history } = data;
   if (!Array.isArray(players)) return null;
   for (const p of players) {
@@ -82,9 +95,15 @@ export function parseSession(data: unknown): Session | null {
 
   if (data.americano !== null && !isAmericano(data.americano, ids)) return null;
   if (!isCount(data.americanoPoints) || data.americanoPoints < 1) return null;
+  if (data.king !== null && !isKing(data.king, ids)) return null;
+  if (!isCount(data.kingChallengeTo) || data.kingChallengeTo < 1) return null;
+  if (!isCount(data.kingHoldPoints) || data.kingHoldPoints < 1) return null;
+  if (!Array.isArray(data.results) || !data.results.every(isGameResult)) return null;
   const { phase, current } = data;
   if (phase === 'americano' && data.americano === null) return null;
-  if (phase === 'home' || phase === 'setup' || phase === 'americano-setup' || phase === 'americano') {
+  if (phase === 'king' && data.king === null) return null;
+  const outsideTraitors = ['home', 'setup', 'americano-setup', 'americano', 'king-setup', 'king'];
+  if (isString(phase) && outsideTraitors.includes(phase)) {
     if (current !== null) return null;
   } else if (phase === 'dealing' || phase === 'playing' || phase === 'revealed') {
     if (!isCurrentRound(current, ids)) return null;

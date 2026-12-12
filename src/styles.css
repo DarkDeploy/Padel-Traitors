@@ -41,7 +41,22 @@
   --accent-surface: #0a2f2b;
 }
 
-/* The mode picker is neutral so neither game owns it. */
+/* King of the Court: royal purple. */
+:root[data-mode='king'] {
+  --bg: #120a22;
+  --bg-glow: #24123f;
+  --surface: #1b1130;
+  --surface-2: #281a46;
+  --line: rgba(225, 210, 255, 0.12);
+  --line-strong: rgba(225, 210, 255, 0.22);
+  --text: #f6f1ff;
+  --muted: #b8a9d8;
+  --accent: #b388ff;
+  --accent-deep: #7a4fd6;
+  --accent-surface: #1d1236;
+}
+
+/* The mode picker is neutral so no game owns it. */
 :root[data-mode='home'] {
   --bg: #0d0d12;
   --bg-glow: #1a1a24;
@@ -442,23 +457,24 @@ input::placeholder {
 }
 
 .brand-home {
-  font-size: 3rem;
+  font-size: 2.6rem;
+  padding: 0;
 }
 
 .modes {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  margin-top: 20px;
+  gap: 10px;
+  margin-top: 12px;
 }
 
 .mode {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 22px 22px 20px;
-  border-radius: 24px;
+  gap: 2px;
+  padding: 16px 20px;
+  border-radius: 22px;
   border: 1px solid transparent;
   font: inherit;
   text-align: left;
@@ -492,9 +508,20 @@ input::placeholder {
   color: #2fd3c0;
 }
 
+.mode-king {
+  background: linear-gradient(170deg, #281a46, #120a22);
+  border-color: rgba(179, 136, 255, 0.45);
+  color: #f6f1ff;
+  animation-delay: 0.12s;
+}
+
+.mode-king .mode-name {
+  color: #b388ff;
+}
+
 .mode-name {
   font-family: var(--display);
-  font-size: 1.9rem;
+  font-size: clamp(1.4rem, 6.6vw, 1.9rem);
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: -0.01em;
@@ -502,11 +529,12 @@ input::placeholder {
 
 .mode-desc {
   opacity: 0.8;
+  font-size: 0.95rem;
 }
 
 .mode-status {
-  margin-top: 8px;
-  font-size: 0.8rem;
+  margin-top: 6px;
+  font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -830,6 +858,27 @@ input::placeholder {
   text-align: center;
 }
 
+.court-names {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+
+.row-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.row-actions .btn {
+  flex: 1;
+  padding: 0 8px;
+  margin-top: 0;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
 .match .btn {
   margin-top: 6px;
 }
@@ -850,6 +899,20 @@ input::placeholder {
 
 .standings li + li {
   border-top: 1px solid var(--line);
+}
+
+.breakdown {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.board {
+  position: relative;
+}
+
+.board-btn {
+  margin-top: 8px;
 }
 
 .standings strong {

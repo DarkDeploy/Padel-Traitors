@@ -28,7 +28,15 @@ Traitor history is remembered by name, so a player who leaves and is added again
 
 ### Americano
 
-The app opens on a mode picker: **Traitors** or **Americano**. Both share the player list. Americano runs a one-court schedule with no repeated partnerships and equal matches each (3 matches for four players, otherwise one per player), a choice of 12, 16, 20 or 24 rally points per match, score entry per match (the two scores always add up to the match total) and a live standings table. Leave and resume any time; **Finish** clears it.
+The app opens on a mode picker: **Traitors**, **Americano** or **King of the Court**. All three share the player list. Americano runs a one-court schedule with no repeated partnerships and equal matches each (3 matches for four players, otherwise one per player), a choice of 12, 16, 20 or 24 rally points per match, score entry per match (the two scores always add up to the match total) and a live standings table. Leave and resume any time; **Finish** banks it.
+
+### King of the Court
+
+Two kings defend the court against two challengers while everyone else queues. Each challenge is a short match (first to 3, 5 or 7, set on the setup screen); the host taps **Kings held** or **Challengers won**. Kings bank a configurable number of points each (1, 3, 5 or 10) for every challenge they see off; taking the throne scores nothing by itself. The app handles the queue, splitting returning pairs when needed so partners keep changing. **End game** banks the scores.
+
+### Leaderboard
+
+Once anything has been scored, the home screen shows **Leaderboard**: every player's total for the day with a breakdown by game. Traitors rounds are worth 5 points for a win as Faithful and 10 as a Traitor (once the host has recorded who won); Americano and King of the Court count the points scored, including games still in progress.
 
 ### Fair Traitor rotation
 
@@ -59,7 +67,8 @@ npm run preview    # serve the production build locally
 | --- | --- |
 | `src/missions.ts` | The secret missions. Add one to `FAITHFUL_MISSIONS`, `COURT_DARES` or `SIDE_DARES` with a unique `id`, title and text. |
 | `src/allocation.ts` | Fair Traitor selection (pure, tested). |
-| `src/game.ts` | Session state transitions: players, dealing, passing the phone, reveal, winner, next round. |
+| `src/game.ts` | Session state transitions for all modes: players, dealing, reveal, winner, Americano matches, King of the Court challenges. |
+| `src/americano.ts`, `src/king.ts`, `src/leaderboard.ts` | Americano schedule and standings, King of the Court queue and scoring, and the day leaderboard. |
 | `src/storage.ts` | Saving, loading and validating the session in `localStorage`. |
 | `src/random.ts` | Unbiased random numbers from `crypto.getRandomValues`. |
 | `src/components/` | Screens and the confirmation dialog. |

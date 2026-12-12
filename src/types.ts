@@ -1,4 +1,5 @@
 import type { AmericanoState } from './americano';
+import type { KingState } from './king';
 
 export type Role = 'faithful' | 'traitor';
 
@@ -53,20 +54,37 @@ export interface RoundRecord {
   faithfulMissionId: string;
   courtDareId: string;
   sideDareId: string | null;
-  /** Display names of the Traitors. */
+  /** Display names of everyone dealt in, and of the Traitors among them. */
+  players: string[];
   traitors: string[];
   winner: Winner | null;
+}
+
+/** A finished Americano or King of the Court game, kept for the day leaderboard. */
+export interface GameResult {
+  mode: 'americano' | 'king';
+  scores: { name: string; points: number }[];
 }
 
 /**
  * home → (Traitors) setup → dealing → playing → revealed → dealing …
  *      → (Americano) americano-setup → americano
+ *      → (King of the Court) king-setup → king
  */
-export type Phase = 'home' | 'setup' | 'dealing' | 'playing' | 'revealed' | 'americano-setup' | 'americano';
-export type Mode = 'traitors' | 'americano';
+export type Phase =
+  | 'home'
+  | 'setup'
+  | 'dealing'
+  | 'playing'
+  | 'revealed'
+  | 'americano-setup'
+  | 'americano'
+  | 'king-setup'
+  | 'king';
+export type Mode = 'traitors' | 'americano' | 'king';
 
 export interface Session {
-  version: 8;
+  version: 9;
   phase: Phase;
   players: Player[];
   traitorCount: number;
@@ -84,4 +102,11 @@ export interface Session {
   americano: AmericanoState | null;
   /** Points per match for the next Americano. */
   americanoPoints: number;
+  /** A King of the Court game in progress (or finished and not yet cleared). */
+  king: KingState | null;
+  /** Settings for the next King of the Court game. */
+  kingChallengeTo: number;
+  kingHoldPoints: number;
+  /** Finished Americano and King of the Court games, oldest first. */
+  results: GameResult[];
 }

@@ -1,5 +1,6 @@
 import { recordRound, selectTraitors, validateConfig } from './allocation';
-import { createAmericano, nextMatchIndex } from './americano';
+import { createAmericano, nextMatchIndex, standings } from './americano';
+import { createKing, kingStandings, type Outcome } from './king';
 import { COURT_DARES, FAITHFUL_MISSIONS, pickMission, SIDE_DARES } from './missions';
 import { createId, cryptoRandomInt, type RandomInt } from './random';
 import type { Mode, Player, Role, Session, Winner } from './types';
@@ -8,7 +9,7 @@ export const MAX_NAME_LENGTH = 24;
 
 export function createSession(): Session {
   return {
-    version: 8,
+    version: 9,
     phase: 'home',
     players: [],
     traitorCount: 1,
@@ -22,6 +23,10 @@ export function createSession(): Session {
     current: null,
     americano: null,
     americanoPoints: 16,
+    king: null,
+    kingChallengeTo: 5,
+    kingHoldPoints: 5,
+    results: [],
   };
 }
 
@@ -41,7 +46,8 @@ function checkName(session: Session, name: string, ignoreId?: string): string | 
   return null;
 }
 
-const inSetup = (session: Session) => session.phase === 'setup' || session.phase === 'americano-setup';
+const SETUP_PHASE = { traitors: 'setup', americano: 'americano-setup', king: 'king-setup' } as const;
+const inSetup = (session: Session) => Object.values(SETUP_PHASE).some((phase) => phase === session.phase);
 
 export function addPlayer(session: Session, name: string, id: string = createId()): Result {
   if (!inSetup(session)) return { error: 'Return to setup to change players.' };
@@ -166,6 +172,7 @@ export function passPhone(session: Session): Session {
         faithfulMissionId: current.faithfulMissionId,
         courtDareId: current.courtDareId,
         sideDareId: current.sideDareId,
+        players: current.order.map((id) => session.players.find((p) => p.id === id)!.name),
         traitors: current.traitorIds.map((id) => session.players.find((p) => p.id === id)!.name),
         winner: null,
       },
@@ -204,6 +211,7 @@ export function revealRound(session: Session): Session {
 /** Back to the mode's setup. An unfinished deal is abandoned and does not count towards history. */
 export function returnToSetup(session: Session): Session {
   if (session.phase === 'americano') return { ...session, phase: 'americano-setup' };
+  if (session.phase === 'king') return { ...session, phase: 'king-setup' };
   return { ...session, phase: 'setup', current: null };
 }
 
@@ -214,13 +222,13 @@ export function goHome(session: Session): Session {
 
 export function chooseMode(session: Session, mode: Mode): Session {
   if (session.phase !== 'home') return session;
-  return { ...session, phase: mode === 'traitors' ? 'setup' : 'americano-setup' };
+  return { ...session, phase: SETUP_PHASE[mode] };
 }
 
 /** Points per match for the next Americano (ignored once one is in progress). */
 export function setAmericanoPoints(session: Session, pointsPerMatch: number): Session {
   if (session.phase !== 'americano-setup' || americanoInProgress(session)) return session;
-  return { ...session, americano: null, americanoPoints: pointsPerMatch };
+  return { ...bankAmericano(session), americanoPoints: pointsPerMatch };
 }
 
 /** Starts (or resumes) an Americano with the current players. */
@@ -234,9 +242,8 @@ export function startAmericano(session: Session): Result {
     session.americano.playerIds.length === ids.length &&
     session.americano.playerIds.every((id) => ids.includes(id)) &&
     nextMatchIndex(session.americano) !== -1;
-  return {
-    session: { ...session, phase: 'americano', americano: resumable ? session.americano : createAmericano(ids, pointsPerMatch) },
-  };
+  if (resumable) return { session: { ...session, phase: 'americano' } };
+  return { session: { ...bankAmericano(session), phase: 'americano', americano: createAmericano(ids, pointsPerMatch) } };
 }
 
 /** Records pair A's points for the next unplayed match (pair B gets the rest). */
@@ -260,9 +267,10 @@ export function undoMatch(session: Session): Session {
   return { ...session, americano: { ...americano, results } };
 }
 
-/** Ends the Americano and clears it. */
+/** Ends the Americano: its scores go to the day's results. */
 export function finishAmericano(session: Session): Session {
-  return { ...session, phase: 'americano-setup', americano: null };
+  if (session.phase !== 'americano') return session;
+  return { ...bankAmericano(session), phase: 'americano-setup' };
 }
 
 /** True when an Americano has at least one match recorded and matches still to play. */
@@ -283,4 +291,71 @@ export function roleOf(session: Session, playerId: string): Role {
 export function traitorNames(session: Session): string[] {
   const ids = session.current?.traitorIds ?? [];
   return session.players.filter((p) => ids.includes(p.id)).map((p) => p.name);
+}
+
+/** True when a King of the Court game has at least one challenge played. */
+export function kingInProgress(session: Session): boolean {
+  return !!session.king && session.king.log.length > 0;
+}
+
+/** Moves a played Americano into the day's results and clears it. */
+function bankAmericano(session: Session): Session {
+  const a = session.americano;
+  if (!a || !a.results.some((r) => r !== null)) return { ...session, americano: null };
+  const scores = standings(a).map((s) => ({ name: nameOfId(session, s.id), points: s.points }));
+  return { ...session, americano: null, results: [...session.results, { mode: 'americano', scores }] };
+}
+
+/** Moves a played King of the Court game into the day's results and clears it. */
+function bankKing(session: Session): Session {
+  if (!kingInProgress(session)) return { ...session, king: null };
+  const scores = kingStandings(session.king!).map((s) => ({ name: nameOfId(session, s.id), points: s.points }));
+  return { ...session, king: null, results: [...session.results, { mode: 'king', scores }] };
+}
+
+const nameOfId = (session: Session, id: string) => session.players.find((p) => p.id === id)?.name ?? '';
+
+/** Settings for the next King of the Court game (ignored once one is in progress). */
+export function setKingOptions(session: Session, options: { challengeTo?: number; holdPoints?: number }): Session {
+  if (session.phase !== 'king-setup' || kingInProgress(session)) return session;
+  return {
+    ...session,
+    king: null,
+    kingChallengeTo: options.challengeTo ?? session.kingChallengeTo,
+    kingHoldPoints: options.holdPoints ?? session.kingHoldPoints,
+  };
+}
+
+/** Starts (or resumes) King of the Court with the current players. */
+export function startKing(session: Session): Result {
+  if (session.phase !== 'king-setup') return { error: 'Return to setup first.' };
+  if (session.players.length < 4) return { error: 'King of the Court needs at least four players.' };
+  const ids = session.players.map((p) => p.id);
+  const k = session.king;
+  if (kingInProgress(session) && k!.order.length === ids.length && k!.order.every((id) => ids.includes(id))) {
+    return { session: { ...session, phase: 'king' } };
+  }
+  const banked = bankKing(session);
+  return {
+    session: { ...banked, phase: 'king', king: createKing(ids, session.kingChallengeTo, session.kingHoldPoints) },
+  };
+}
+
+/** Records who won the current challenge. */
+export function recordChallenge(session: Session, outcome: Outcome): Session {
+  const { king } = session;
+  if (session.phase !== 'king' || !king) return session;
+  return { ...session, king: { ...king, log: [...king.log, outcome] } };
+}
+
+export function undoChallenge(session: Session): Session {
+  const { king } = session;
+  if (session.phase !== 'king' || !king || king.log.length === 0) return session;
+  return { ...session, king: { ...king, log: king.log.slice(0, -1) } };
+}
+
+/** Ends King of the Court: its scores go to the day's results. */
+export function finishKing(session: Session): Session {
+  if (session.phase !== 'king') return session;
+  return { ...bankKing(session), phase: 'king-setup' };
 }

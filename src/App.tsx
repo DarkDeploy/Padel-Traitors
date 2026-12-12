@@ -8,6 +8,11 @@ import { useEffect } from 'react';
 import AmericanoScreen from './components/AmericanoScreen';
 import AmericanoSetupScreen from './components/AmericanoSetupScreen';
 import HomeScreen from './components/HomeScreen';
+import KingScreen from './components/KingScreen';
+import KingSetupScreen from './components/KingSetupScreen';
+import LeaderboardScreen from './components/LeaderboardScreen';
+import { kingStandings } from './king';
+import { dayLeaderboard, hasDayPoints } from './leaderboard';
 import { nextMatchIndex, schedule } from './americano';
 import HandoverScreen from './components/HandoverScreen';
 import PickPlayerScreen from './components/PickPlayerScreen';
@@ -18,7 +23,7 @@ import { rotation } from './rotation';
 import SetupScreen from './components/SetupScreen';
 import WhoWonSheet from './components/WhoWonSheet';
 
-type Dialog = 'next' | 'reset' | 'abandon' | 'reveal' | null;
+type Dialog = 'next' | 'reset' | 'abandon' | 'reveal' | 'endking' | null;
 
 /** Re-checking a role after dealing: first pick a name, then hold to view. Never persisted. */
 type Recheck = { step: 'pick' } | { step: 'view'; playerId: string; viewed: boolean } | null;
@@ -37,6 +42,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [recheck, setRecheck] = useState<Recheck>(null);
+  const [showBoard, setShowBoard] = useState(false);
 
   // The ref always holds the latest session so rapid repeated taps see the state
   // left by the previous tap, and the phase guards in game.ts turn repeats into no-ops.
@@ -65,6 +71,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
     setSaveFailed(false);
     setCorrupt(false);
     setRecheck(null);
+    setShowBoard(false);
     setDialog(null);
   }
 
@@ -72,9 +79,11 @@ export default function App({ passDelayMs = 600 }: AppProps) {
   const mode =
     session.phase === 'americano' || session.phase === 'americano-setup'
       ? 'americano'
-      : session.phase === 'home'
-        ? 'home'
-        : 'traitors';
+      : session.phase === 'king' || session.phase === 'king-setup'
+        ? 'king'
+        : session.phase === 'home'
+          ? 'home'
+          : 'traitors';
   useEffect(() => {
     document.documentElement.dataset.mode = mode;
   }, [mode]);
@@ -97,13 +106,17 @@ export default function App({ passDelayMs = 600 }: AppProps) {
   };
 
   let screen;
-  if (session.phase === 'home') {
+  if (session.phase === 'home' && showBoard) {
+    screen = <LeaderboardScreen rows={dayLeaderboard(session)} onClose={() => setShowBoard(false)} />;
+  } else if (session.phase === 'home') {
     const am = session.americano;
     const amIndex = am ? nextMatchIndex(am) : -1;
     screen = (
       <HomeScreen
         traitorsStatus={session.completedRounds > 0 ? `${session.completedRounds} round${session.completedRounds > 1 ? 's' : ''} played` : null}
         americanoStatus={am && amIndex !== -1 && amIndex > 0 ? `Match ${amIndex + 1} of ${schedule(am.playerIds.length).length}` : null}
+        kingStatus={game.kingInProgress(session) ? `Challenge ${session.king!.log.length + 1} in progress` : null}
+        onLeaderboard={hasDayPoints(session) ? () => setShowBoard(true) : null}
         onChoose={(m) => update((s) => game.chooseMode(s, m))}
       />
     );
@@ -118,6 +131,30 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         onStart={() => apply((s) => game.startAmericano(s))}
         onHome={() => update(game.goHome)}
         onReset={() => setDialog('reset')}
+      />
+    );
+  } else if (session.phase === 'king-setup') {
+    screen = (
+      <KingSetupScreen
+        session={session}
+        onAdd={(name) => apply((s) => game.addPlayer(s, name))}
+        onRename={(id, name) => apply((s) => game.renamePlayer(s, id, name))}
+        onRemove={(id) => update((s) => game.removePlayer(s, id))}
+        onOptions={(options) => update((s) => game.setKingOptions(s, options))}
+        onStart={() => apply((s) => game.startKing(s))}
+        onHome={() => update(game.goHome)}
+        onReset={() => setDialog('reset')}
+      />
+    );
+  } else if (session.phase === 'king' && session.king) {
+    screen = (
+      <KingScreen
+        state={session.king}
+        nameOf={nameOf}
+        onRecord={(outcome) => update((s) => game.recordChallenge(s, outcome))}
+        onUndo={() => update(game.undoChallenge)}
+        onEnd={() => setDialog('endking')}
+        onExit={() => update(game.returnToSetup)}
       />
     );
   } else if (session.phase === 'dealing' && current) {
@@ -246,6 +283,22 @@ export default function App({ passDelayMs = 600 }: AppProps) {
           }}
           onCancel={() => setDialog(null)}
         />
+      )}
+      {dialog === 'endking' && session.king && (
+        <ConfirmDialog
+          title="End the game?"
+          confirmLabel="End game"
+          onConfirm={() => {
+            setDialog(null);
+            update(game.finishKing);
+          }}
+          onCancel={() => setDialog(null)}
+        >
+          {(() => {
+            const [first] = kingStandings(session.king);
+            return `${nameOf(first.id)} leads with ${first.points}. Scores go to the leaderboard.`;
+          })()}
+        </ConfirmDialog>
       )}
       {dialog === 'abandon' && (
         <ConfirmDialog
