@@ -292,6 +292,43 @@ describe('playing and reveal', () => {
   });
 });
 
+describe('americano', () => {
+  it('runs a five-player Americano from setup, with standings and undo', async () => {
+    const { user } = setup();
+    await addPlayers(user, ['Ana', 'Ben', 'Cal', 'Dee', 'Eli']);
+    await user.click(screen.getByRole('button', { name: 'Americano' }));
+    expect(screen.getByRole('heading', { name: 'Match 1 of 5' })).toBeInTheDocument();
+    expect(screen.getByText('Ana + Ben')).toBeInTheDocument();
+    expect(screen.getByText('Cal + Eli')).toBeInTheDocument();
+    expect(screen.getByText('Sitting out: Dee')).toBeInTheDocument();
+
+    // 8 by default; bump to 10 – 6.
+    await user.click(screen.getByRole('button', { name: 'More points' }));
+    await user.click(screen.getByRole('button', { name: 'More points' }));
+    expect(screen.getByLabelText('Points for second pair')).toHaveTextContent('6');
+    await user.click(screen.getByRole('button', { name: 'Save match' }));
+    expect(screen.getByRole('heading', { name: 'Match 2 of 5' })).toBeInTheDocument();
+    const rows = within(screen.getByLabelText('Standings')).getAllByRole('listitem');
+    expect(rows[0]).toHaveTextContent('Ana');
+    expect(rows[0]).toHaveTextContent('10');
+    expect(stored().americano!.results[0]).toBe(10);
+
+    await user.click(screen.getByRole('button', { name: 'Undo last match' }));
+    expect(screen.getByRole('heading', { name: 'Match 1 of 5' })).toBeInTheDocument();
+
+    // Leaving keeps progress; the setup button offers to resume once a match is saved.
+    await user.click(screen.getByRole('button', { name: 'Save match' }));
+    await user.click(screen.getByRole('button', { name: 'Back to setup' }));
+    await user.click(screen.getByRole('button', { name: 'Resume Americano' }));
+    expect(screen.getByRole('heading', { name: 'Match 2 of 5' })).toBeInTheDocument();
+    for (let m = 2; m <= 5; m++) await user.click(screen.getByRole('button', { name: 'Save match' }));
+    expect(screen.getByRole('heading', { name: 'Final standings' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.getByRole('button', { name: 'Americano' })).toBeInTheDocument();
+    expect(stored().americano).toBeNull();
+  });
+});
+
 describe('persistence', () => {
   it('restores roles, missions and progress after a refresh without re-dealing', async () => {
     const { user, unmount } = setup();
@@ -315,7 +352,7 @@ describe('persistence', () => {
 
   it('restores a valid saved setup', () => {
     const session: Session = {
-      version: 6,
+      version: 7,
       phase: 'setup',
       players: [
         { id: 'a', name: 'Ana' },
@@ -334,6 +371,7 @@ describe('persistence', () => {
         { round: 3, faithfulMissionId: 'my-bad', courtDareId: 'lost-ball', sideDareId: null, traitors: ['Ana'], winner: null },
       ],
       current: null,
+      americano: null,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     render(<App passDelayMs={0} />);
@@ -344,7 +382,7 @@ describe('persistence', () => {
   });
 
   it('shows an error screen for malformed saved data and can start fresh', async () => {
-    localStorage.setItem(STORAGE_KEY, '{"version":6,"players":"oops"}');
+    localStorage.setItem(STORAGE_KEY, '{"version":7,"players":"oops"}');
     const { user } = setup();
     expect(screen.getByText("Saved game couldn't be loaded")).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start fresh' }));

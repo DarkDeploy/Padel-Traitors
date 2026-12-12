@@ -4,6 +4,7 @@ import { clearSession, loadSession, saveSession } from './storage';
 import type { Session } from './types';
 import ConfirmDialog from './components/ConfirmDialog';
 import CorruptDataScreen from './components/CorruptDataScreen';
+import AmericanoScreen from './components/AmericanoScreen';
 import HandoverScreen from './components/HandoverScreen';
 import PickPlayerScreen from './components/PickPlayerScreen';
 import PlayingScreen from './components/PlayingScreen';
@@ -137,6 +138,17 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         />
       );
     }
+  } else if (session.phase === 'americano' && session.americano) {
+    screen = (
+      <AmericanoScreen
+        state={session.americano}
+        nameOf={nameOf}
+        onRecord={(pts) => update((s) => game.recordMatch(s, pts))}
+        onUndo={() => update(game.undoMatch)}
+        onFinish={() => update(game.finishAmericano)}
+        onExit={() => update(game.returnToSetup)}
+      />
+    );
   } else if (session.phase === 'revealed' && current) {
     screen = (
       <RoundRevealScreen
@@ -159,6 +171,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         onRemove={(id) => update((s) => game.removePlayer(s, id))}
         onTraitorCount={(n) => update((s) => game.setTraitorCount(s, n))}
         onStart={() => apply((s) => game.startRound(s))}
+        onAmericano={() => apply((s) => game.startAmericano(s))}
         onReset={() => setDialog('reset')}
         scores={game.scores(session)}
       />

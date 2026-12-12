@@ -648,6 +648,77 @@ input::placeholder {
   margin-top: auto;
 }
 
+.americano {
+  position: relative;
+}
+
+.match {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pair {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pair-names {
+  font-weight: 600;
+  font-size: 1.05rem;
+}
+
+.pair .stepper output,
+.pair-rest {
+  font-weight: 800;
+  font-size: 1.4rem;
+  color: var(--text);
+  min-width: 2ch;
+  text-align: center;
+}
+
+.pair-rest {
+  padding: 0 14px;
+}
+
+.versus {
+  text-align: center;
+}
+
+.match .btn {
+  margin-top: 6px;
+}
+
+.standings ol {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+}
+
+.standings li {
+  display: grid;
+  grid-template-columns: 1.5ch 1fr auto auto;
+  gap: 12px;
+  align-items: baseline;
+  padding: 10px 0;
+}
+
+.standings li + li {
+  border-top: 1px solid var(--line);
+}
+
+.standings strong {
+  font-size: 1.1rem;
+  min-width: 2.5ch;
+  text-align: right;
+}
+
 /* ───────── Picker ───────── */
 
 .pick-title {

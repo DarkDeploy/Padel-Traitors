@@ -1,4 +1,6 @@
 import { getDare, getFaithfulMission } from './missions';
+import { schedule } from './americano';
+import type { AmericanoState } from './americano';
 import type { CurrentRound, PlayerHistory, RoundRecord, Session } from './types';
 
 export const STORAGE_KEY = 'padel-traitors:session';
@@ -33,6 +35,15 @@ function isRoundRecord(v: unknown): v is RoundRecord {
   return v.winner === null || v.winner === 'faithful' || v.winner === 'traitors';
 }
 
+function isAmericano(v: unknown, playerIds: Set<string>): v is AmericanoState {
+  if (!isObject(v) || !isCount(v.pointsPerMatch) || v.pointsPerMatch < 1) return false;
+  if (!isStringArray(v.playerIds) || !v.playerIds.every((id) => playerIds.has(id))) return false;
+  if (new Set(v.playerIds).size !== v.playerIds.length) return false;
+  if (!Array.isArray(v.results) || v.results.length !== schedule(v.playerIds.length).length) return false;
+  const max = v.pointsPerMatch;
+  return v.results.every((r) => r === null || (isCount(r) && r <= max));
+}
+
 function isCurrentRound(v: unknown, playerIds: Set<string>): v is CurrentRound {
   if (!isObject(v)) return false;
   if (!isCount(v.round) || v.round < 1) return false;
@@ -50,7 +61,7 @@ function isCurrentRound(v: unknown, playerIds: Set<string>): v is CurrentRound {
 
 /** Validates unknown data as a Session. Returns null for anything malformed or from an older version. */
 export function parseSession(data: unknown): Session | null {
-  if (!isObject(data) || data.version !== 6) return null;
+  if (!isObject(data) || data.version !== 7) return null;
   const { players, history } = data;
   if (!Array.isArray(players)) return null;
   for (const p of players) {
@@ -69,8 +80,10 @@ export function parseSession(data: unknown): Session | null {
   if (!Array.isArray(data.rounds) || !data.rounds.every(isRoundRecord)) return null;
   if (data.rounds.length !== data.completedRounds) return null;
 
+  if (data.americano !== null && !isAmericano(data.americano, ids)) return null;
   const { phase, current } = data;
-  if (phase === 'setup') {
+  if (phase === 'americano' && data.americano === null) return null;
+  if (phase === 'setup' || phase === 'americano') {
     if (current !== null) return null;
   } else if (phase === 'dealing' || phase === 'playing' || phase === 'revealed') {
     if (!isCurrentRound(current, ids)) return null;

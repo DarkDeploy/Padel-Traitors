@@ -1,3 +1,5 @@
+import type { AmericanoState } from './americano';
+
 export type Role = 'faithful' | 'traitor';
 
 export interface Player {
@@ -56,11 +58,11 @@ export interface RoundRecord {
   winner: Winner | null;
 }
 
-/** setup → dealing → playing → revealed → (next round) dealing … */
-export type Phase = 'setup' | 'dealing' | 'playing' | 'revealed';
+/** setup → dealing → playing → revealed → (next round) dealing …; americano is a side mode from setup. */
+export type Phase = 'setup' | 'dealing' | 'playing' | 'revealed' | 'americano';
 
 export interface Session {
-  version: 6;
+  version: 7;
   phase: Phase;
   players: Player[];
   traitorCount: number;
@@ -74,4 +76,6 @@ export interface Session {
   /** Finished rounds, oldest first. */
   rounds: RoundRecord[];
   current: CurrentRound | null;
+  /** An Americano in progress (or finished and not yet cleared). */
+  americano: AmericanoState | null;
 }

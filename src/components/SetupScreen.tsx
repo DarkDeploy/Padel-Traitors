@@ -11,12 +11,14 @@ interface Props {
   onRemove: (id: string) => void;
   onTraitorCount: (n: number) => void;
   onStart: () => string | null;
+  onAmericano: () => string | null;
   onReset: () => void;
   scores: { faithful: number; traitors: number };
 }
 
 export default function SetupScreen(props: Props) {
-  const { session, onAdd, onTraitorCount, onStart, onReset, scores } = props;
+  const { session, onAdd, onTraitorCount, onStart, onAmericano, onReset, scores } = props;
+  const americanoInProgress = session.americano !== null && session.americano.results.some((r) => r !== null);
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [showHelp, setShowHelp] = useState(false);
@@ -108,6 +110,11 @@ export default function SetupScreen(props: Props) {
         >
           {session.completedRounds > 0 ? 'Start Next Game' : 'Start Game'}
         </button>
+        {count >= 4 && (
+          <button className="btn btn-ghost btn-block" onClick={() => setError(onAmericano())}>
+            {americanoInProgress ? 'Resume Americano' : 'Americano'}
+          </button>
+        )}
       </div>
 
       <footer className="footnote">

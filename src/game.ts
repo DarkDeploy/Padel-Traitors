@@ -1,4 +1,5 @@
 import { recordRound, selectTraitors, validateConfig } from './allocation';
+import { createAmericano, nextMatchIndex } from './americano';
 import { COURT_DARES, FAITHFUL_MISSIONS, pickMission, SIDE_DARES } from './missions';
 import { createId, cryptoRandomInt, type RandomInt } from './random';
 import type { Player, Role, Session, Winner } from './types';
@@ -7,7 +8,7 @@ export const MAX_NAME_LENGTH = 24;
 
 export function createSession(): Session {
   return {
-    version: 6,
+    version: 7,
     phase: 'setup',
     players: [],
     traitorCount: 1,
@@ -19,6 +20,7 @@ export function createSession(): Session {
     previousSideDareId: null,
     rounds: [],
     current: null,
+    americano: null,
   };
 }
 
@@ -200,7 +202,48 @@ export function revealRound(session: Session): Session {
 
 /** Back to setup. An unfinished deal is abandoned and does not count towards history. */
 export function returnToSetup(session: Session): Session {
-  return { ...session, phase: 'setup', current: null };
+  return { ...session, phase: 'setup', current: session.phase === 'americano' ? session.current : null };
+}
+
+/** Starts (or resumes) an Americano with the current players. */
+export function startAmericano(session: Session, pointsPerMatch = 16): Result {
+  if (!inSetup(session)) return { error: 'Return to setup first.' };
+  if (session.players.length < 4) return { error: 'Americano needs at least four players.' };
+  const ids = session.players.map((p) => p.id);
+  const resumable =
+    session.americano &&
+    session.americano.playerIds.length === ids.length &&
+    session.americano.playerIds.every((id) => ids.includes(id)) &&
+    nextMatchIndex(session.americano) !== -1;
+  return {
+    session: { ...session, phase: 'americano', americano: resumable ? session.americano : createAmericano(ids, pointsPerMatch) },
+  };
+}
+
+/** Records pair A's points for the next unplayed match (pair B gets the rest). */
+export function recordMatch(session: Session, pointsA: number): Session {
+  const { americano } = session;
+  if (session.phase !== 'americano' || !americano) return session;
+  const i = nextMatchIndex(americano);
+  if (i === -1 || !Number.isInteger(pointsA) || pointsA < 0 || pointsA > americano.pointsPerMatch) return session;
+  const results = americano.results.map((r, j) => (j === i ? pointsA : r));
+  return { ...session, americano: { ...americano, results } };
+}
+
+/** Undoes the last recorded match. */
+export function undoMatch(session: Session): Session {
+  const { americano } = session;
+  if (session.phase !== 'americano' || !americano) return session;
+  let i = nextMatchIndex(americano);
+  i = i === -1 ? americano.results.length - 1 : i - 1;
+  if (i < 0) return session;
+  const results = americano.results.map((r, j) => (j === i ? null : r));
+  return { ...session, americano: { ...americano, results } };
+}
+
+/** Ends the Americano and clears it. */
+export function finishAmericano(session: Session): Session {
+  return { ...session, phase: 'setup', americano: null };
 }
 
 export function currentPlayer(session: Session): Player | undefined {

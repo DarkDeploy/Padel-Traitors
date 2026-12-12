@@ -26,6 +26,10 @@ On an iPhone, use Share → **Add to Home Screen** to open it full-screen like a
 
 Traitor history is remembered by name, so a player who leaves and is added again later keeps their record.
 
+### Americano
+
+With four or more players, **Americano** on the setup screen runs a one-court Americano with the same list: a schedule with no repeated partnerships and equal matches each (3 matches for four players, otherwise one per player), 16 rally points per match, score entry per match and a live standings table. Leave and resume any time; **Finish** clears it.
+
 ### Fair Traitor rotation
 
 Roles are not re-rolled independently each round. Each player has a running *fair share* — every round they play adds `traitors ÷ players` to it. Each round the players furthest below their fair share become Traitors, ties are broken with `crypto.getRandomValues`, and last round's Traitors are only picked again if every alternative is already a full assignment ahead of them (or there aren't enough other players). This keeps counts within one of each other while the line-up is stable, and close to each player's fair share when people join, leave or the Traitor count changes. Perfect equality isn't always mathematically possible (e.g. 5 players, 1 Traitor, 3 rounds). See `src/allocation.ts`.
