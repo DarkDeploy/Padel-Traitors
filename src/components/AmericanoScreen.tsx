@@ -17,12 +17,25 @@ export default function AmericanoScreen({ state, nameOf, onRecord, onUndo, onFin
   const match = done ? null : matches[i];
   const total = state.pointsPerMatch;
   const [pointsA, setPointsA] = useState(Math.ceil(total / 2));
+  const pointsB = total - pointsA;
   const names = (pair: readonly number[]) => pair.map((p) => nameOf(state.playerIds[p]));
   const table = standings(state);
 
+  const Score = ({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) => (
+    <div className="stepper">
+      <button className="btn btn-round" aria-label={`Fewer points for ${label}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
+        −
+      </button>
+      <output aria-label={`Points for ${label}`}>{value}</output>
+      <button className="btn btn-round" aria-label={`More points for ${label}`} disabled={value >= total} onClick={() => onChange(value + 1)}>
+        +
+      </button>
+    </div>
+  );
+
   return (
     <main className="screen americano">
-      <button className="corner-btn" aria-label="Back to setup" onClick={onExit}>
+      <button className="corner-btn" aria-label="Back to Americano setup" onClick={onExit}>
         ×
       </button>
       <div className="play-head">
@@ -34,24 +47,16 @@ export default function AmericanoScreen({ state, nameOf, onRecord, onUndo, onFin
         <section className="match">
           <div className="pair">
             <p className="pair-names">{names(match.a).join(' + ')}</p>
-            <div className="stepper">
-              <button className="btn btn-round" aria-label="Fewer points" disabled={pointsA <= 0} onClick={() => setPointsA(pointsA - 1)}>
-                −
-              </button>
-              <output aria-label="Points for first pair">{pointsA}</output>
-              <button className="btn btn-round" aria-label="More points" disabled={pointsA >= total} onClick={() => setPointsA(pointsA + 1)}>
-                +
-              </button>
-            </div>
+            <Score label={names(match.a).join(' and ')} value={pointsA} onChange={setPointsA} />
           </div>
           <p className="versus label">vs</p>
           <div className="pair">
             <p className="pair-names">{names(match.b).join(' + ')}</p>
-            <output className="pair-rest" aria-label="Points for second pair">
-              {total - pointsA}
-            </output>
+            <Score label={names(match.b).join(' and ')} value={pointsB} onChange={(n) => setPointsA(total - n)} />
           </div>
-          {match.out.length > 0 && <p className="muted small center">Sitting out: {names(match.out).join(', ')}</p>}
+          <p className="muted small center">
+            Scores add up to {total}.{match.out.length > 0 ? ` Sitting out: ${names(match.out).join(', ')}.` : ''}
+          </p>
           <button
             className="btn btn-primary btn-block"
             onClick={() => {

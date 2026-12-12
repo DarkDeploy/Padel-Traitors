@@ -4,7 +4,11 @@ import { clearSession, loadSession, saveSession } from './storage';
 import type { Session } from './types';
 import ConfirmDialog from './components/ConfirmDialog';
 import CorruptDataScreen from './components/CorruptDataScreen';
+import { useEffect } from 'react';
 import AmericanoScreen from './components/AmericanoScreen';
+import AmericanoSetupScreen from './components/AmericanoSetupScreen';
+import HomeScreen from './components/HomeScreen';
+import { nextMatchIndex, schedule } from './americano';
 import HandoverScreen from './components/HandoverScreen';
 import PickPlayerScreen from './components/PickPlayerScreen';
 import PlayingScreen from './components/PlayingScreen';
@@ -64,6 +68,17 @@ export default function App({ passDelayMs = 600 }: AppProps) {
     setDialog(null);
   }
 
+  // Theme the whole page by mode so the Americano screens get their own look.
+  const mode =
+    session.phase === 'americano' || session.phase === 'americano-setup'
+      ? 'americano'
+      : session.phase === 'home'
+        ? 'home'
+        : 'traitors';
+  useEffect(() => {
+    document.documentElement.dataset.mode = mode;
+  }, [mode]);
+
   if (corrupt) return <CorruptDataScreen onStartFresh={resetSession} />;
 
   const { current } = session;
@@ -82,7 +97,30 @@ export default function App({ passDelayMs = 600 }: AppProps) {
   };
 
   let screen;
-  if (session.phase === 'dealing' && current) {
+  if (session.phase === 'home') {
+    const am = session.americano;
+    const amIndex = am ? nextMatchIndex(am) : -1;
+    screen = (
+      <HomeScreen
+        traitorsStatus={session.completedRounds > 0 ? `${session.completedRounds} round${session.completedRounds > 1 ? 's' : ''} played` : null}
+        americanoStatus={am && amIndex !== -1 && amIndex > 0 ? `Match ${amIndex + 1} of ${schedule(am.playerIds.length).length}` : null}
+        onChoose={(m) => update((s) => game.chooseMode(s, m))}
+      />
+    );
+  } else if (session.phase === 'americano-setup') {
+    screen = (
+      <AmericanoSetupScreen
+        session={session}
+        onAdd={(name) => apply((s) => game.addPlayer(s, name))}
+        onRename={(id, name) => apply((s) => game.renamePlayer(s, id, name))}
+        onRemove={(id) => update((s) => game.removePlayer(s, id))}
+        onPoints={(n) => update((s) => game.setAmericanoPoints(s, n))}
+        onStart={() => apply((s) => game.startAmericano(s))}
+        onHome={() => update(game.goHome)}
+        onReset={() => setDialog('reset')}
+      />
+    );
+  } else if (session.phase === 'dealing' && current) {
     const player = game.currentPlayer(session)!;
     const i = current.revealIndex;
     const nextId = current.order[i + 1];
@@ -171,7 +209,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         onRemove={(id) => update((s) => game.removePlayer(s, id))}
         onTraitorCount={(n) => update((s) => game.setTraitorCount(s, n))}
         onStart={() => apply((s) => game.startRound(s))}
-        onAmericano={() => apply((s) => game.startAmericano(s))}
+        onHome={() => update(game.goHome)}
         onReset={() => setDialog('reset')}
         scores={game.scores(session)}
       />

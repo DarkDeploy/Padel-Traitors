@@ -2,14 +2,14 @@ import { recordRound, selectTraitors, validateConfig } from './allocation';
 import { createAmericano, nextMatchIndex } from './americano';
 import { COURT_DARES, FAITHFUL_MISSIONS, pickMission, SIDE_DARES } from './missions';
 import { createId, cryptoRandomInt, type RandomInt } from './random';
-import type { Player, Role, Session, Winner } from './types';
+import type { Mode, Player, Role, Session, Winner } from './types';
 
 export const MAX_NAME_LENGTH = 24;
 
 export function createSession(): Session {
   return {
-    version: 7,
-    phase: 'setup',
+    version: 8,
+    phase: 'home',
     players: [],
     traitorCount: 1,
     completedRounds: 0,
@@ -21,6 +21,7 @@ export function createSession(): Session {
     rounds: [],
     current: null,
     americano: null,
+    americanoPoints: 16,
   };
 }
 
@@ -40,7 +41,7 @@ function checkName(session: Session, name: string, ignoreId?: string): string | 
   return null;
 }
 
-const inSetup = (session: Session) => session.phase === 'setup';
+const inSetup = (session: Session) => session.phase === 'setup' || session.phase === 'americano-setup';
 
 export function addPlayer(session: Session, name: string, id: string = createId()): Result {
   if (!inSetup(session)) return { error: 'Return to setup to change players.' };
@@ -200,14 +201,32 @@ export function revealRound(session: Session): Session {
   return { ...session, phase: 'revealed' };
 }
 
-/** Back to setup. An unfinished deal is abandoned and does not count towards history. */
+/** Back to the mode's setup. An unfinished deal is abandoned and does not count towards history. */
 export function returnToSetup(session: Session): Session {
-  return { ...session, phase: 'setup', current: session.phase === 'americano' ? session.current : null };
+  if (session.phase === 'americano') return { ...session, phase: 'americano-setup' };
+  return { ...session, phase: 'setup', current: null };
+}
+
+export function goHome(session: Session): Session {
+  if (!inSetup(session)) return session;
+  return { ...session, phase: 'home' };
+}
+
+export function chooseMode(session: Session, mode: Mode): Session {
+  if (session.phase !== 'home') return session;
+  return { ...session, phase: mode === 'traitors' ? 'setup' : 'americano-setup' };
+}
+
+/** Points per match for the next Americano (ignored once one is in progress). */
+export function setAmericanoPoints(session: Session, pointsPerMatch: number): Session {
+  if (session.phase !== 'americano-setup' || americanoInProgress(session)) return session;
+  return { ...session, americano: null, americanoPoints: pointsPerMatch };
 }
 
 /** Starts (or resumes) an Americano with the current players. */
-export function startAmericano(session: Session, pointsPerMatch = 16): Result {
-  if (!inSetup(session)) return { error: 'Return to setup first.' };
+export function startAmericano(session: Session): Result {
+  if (session.phase !== 'americano-setup') return { error: 'Return to setup first.' };
+  const pointsPerMatch = session.americanoPoints;
   if (session.players.length < 4) return { error: 'Americano needs at least four players.' };
   const ids = session.players.map((p) => p.id);
   const resumable =
@@ -243,7 +262,13 @@ export function undoMatch(session: Session): Session {
 
 /** Ends the Americano and clears it. */
 export function finishAmericano(session: Session): Session {
-  return { ...session, phase: 'setup', americano: null };
+  return { ...session, phase: 'americano-setup', americano: null };
+}
+
+/** True when an Americano has at least one match recorded and matches still to play. */
+export function americanoInProgress(session: Session): boolean {
+  const a = session.americano;
+  return !!a && a.results.some((r) => r !== null) && nextMatchIndex(a) !== -1;
 }
 
 export function currentPlayer(session: Session): Player | undefined {

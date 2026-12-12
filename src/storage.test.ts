@@ -3,7 +3,7 @@ import { clearSession, loadSession, parseSession, saveSession, STORAGE_KEY } fro
 import type { Session } from './types';
 
 function sampleSession(): Session {
-  let s = game.createSession();
+  let s = game.chooseMode(game.createSession(), 'traitors');
   for (const name of ['A', 'B', 'C']) s = game.addPlayer(s, name).session!;
   s = game.startRound(s).session!;
   return game.markViewed(s);
@@ -31,7 +31,7 @@ describe('storage', () => {
     ['not JSON', '{nope'],
     ['null', 'null'],
     ['an array', '[]'],
-    ['an old version', JSON.stringify({ ...game.createSession(), version: 6 })],
+    ['an old version', JSON.stringify({ ...game.createSession(), version: 7 })],
     ['missing players', JSON.stringify({ ...game.createSession(), players: undefined })],
     ['an unknown phase', JSON.stringify({ ...game.createSession(), phase: 'party' })],
   ])('treats %s as corrupt', (_, raw) => {

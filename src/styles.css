@@ -26,6 +26,33 @@
   color-scheme: dark;
 }
 
+/* Americano gets its own accent: court teal. */
+:root[data-mode='americano'] {
+  --bg: #071a1d;
+  --bg-glow: #0d2c31;
+  --surface: #0c2428;
+  --surface-2: #123239;
+  --line: rgba(205, 240, 235, 0.12);
+  --line-strong: rgba(205, 240, 235, 0.22);
+  --text: #eef8f6;
+  --muted: #9fc3bf;
+  --accent: #2fd3c0;
+  --accent-deep: #138f81;
+  --accent-surface: #0a2f2b;
+}
+
+/* The mode picker is neutral so neither game owns it. */
+:root[data-mode='home'] {
+  --bg: #0d0d12;
+  --bg-glow: #1a1a24;
+  --surface: #16161e;
+  --surface-2: #1f1f2a;
+  --line: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.18);
+  --text: #f4f2ee;
+  --muted: #a3a3ae;
+}
+
 /* ───────── Base ───────── */
 
 * {
@@ -398,6 +425,123 @@ input::placeholder {
   text-align: center;
 }
 
+.setup {
+  position: relative;
+}
+
+/* Leave room for the close button beside the title. */
+.setup .brand {
+  font-size: clamp(1.5rem, 7.2vw, 2.2rem);
+  padding-right: 40px;
+  white-space: nowrap;
+}
+
+.home {
+  justify-content: center;
+  gap: 8px;
+}
+
+.brand-home {
+  font-size: 3rem;
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.mode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 22px 22px 20px;
+  border-radius: 24px;
+  border: 1px solid transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s var(--ease);
+  animation: rise 0.4s var(--ease) both;
+}
+
+.mode:active {
+  transform: scale(0.98);
+}
+
+.mode-traitors {
+  background: linear-gradient(170deg, #5c1537, #3a0a22);
+  border-color: rgba(247, 147, 30, 0.45);
+  color: #fbf2e8;
+}
+
+.mode-traitors .mode-name {
+  color: #f7931e;
+}
+
+.mode-americano {
+  background: linear-gradient(170deg, #123239, #071a1d);
+  border-color: rgba(47, 211, 192, 0.45);
+  color: #eef8f6;
+  animation-delay: 0.06s;
+}
+
+.mode-americano .mode-name {
+  color: #2fd3c0;
+}
+
+.mode-name {
+  font-family: var(--display);
+  font-size: 1.9rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+}
+
+.mode-desc {
+  opacity: 0.8;
+}
+
+.mode-status {
+  margin-top: 8px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  opacity: 0.9;
+}
+
+.choice-row {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  min-width: 44px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip.on {
+  background: var(--text);
+  border-color: transparent;
+  color: var(--bg);
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 /* ───────── Handover ───────── */
 
 .handover {
@@ -674,17 +818,12 @@ input::placeholder {
   font-size: 1.05rem;
 }
 
-.pair .stepper output,
-.pair-rest {
+.pair .stepper output {
   font-weight: 800;
   font-size: 1.4rem;
   color: var(--text);
   min-width: 2ch;
   text-align: center;
-}
-
-.pair-rest {
-  padding: 0 14px;
 }
 
 .versus {

@@ -3,7 +3,7 @@ import { seededRandomInt } from './test/seeded';
 import type { Session } from './types';
 
 function withPlayers(names: string[]): Session {
-  let s = game.createSession();
+  let s = game.chooseMode(game.createSession(), 'traitors');
   names.forEach((name, i) => {
     s = game.addPlayer(s, name, `id${i}`).session!;
   });

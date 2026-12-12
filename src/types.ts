@@ -58,11 +58,15 @@ export interface RoundRecord {
   winner: Winner | null;
 }
 
-/** setup → dealing → playing → revealed → (next round) dealing …; americano is a side mode from setup. */
-export type Phase = 'setup' | 'dealing' | 'playing' | 'revealed' | 'americano';
+/**
+ * home → (Traitors) setup → dealing → playing → revealed → dealing …
+ *      → (Americano) americano-setup → americano
+ */
+export type Phase = 'home' | 'setup' | 'dealing' | 'playing' | 'revealed' | 'americano-setup' | 'americano';
+export type Mode = 'traitors' | 'americano';
 
 export interface Session {
-  version: 7;
+  version: 8;
   phase: Phase;
   players: Player[];
   traitorCount: number;
@@ -78,4 +82,6 @@ export interface Session {
   current: CurrentRound | null;
   /** An Americano in progress (or finished and not yet cleared). */
   americano: AmericanoState | null;
+  /** Points per match for the next Americano. */
+  americanoPoints: number;
 }

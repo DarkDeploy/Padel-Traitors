@@ -28,7 +28,7 @@ Traitor history is remembered by name, so a player who leaves and is added again
 
 ### Americano
 
-With four or more players, **Americano** on the setup screen runs a one-court Americano with the same list: a schedule with no repeated partnerships and equal matches each (3 matches for four players, otherwise one per player), 16 rally points per match, score entry per match and a live standings table. Leave and resume any time; **Finish** clears it.
+The app opens on a mode picker: **Traitors** or **Americano**. Both share the player list. Americano runs a one-court schedule with no repeated partnerships and equal matches each (3 matches for four players, otherwise one per player), a choice of 12, 16, 20 or 24 rally points per match, score entry per match (the two scores always add up to the match total) and a live standings table. Leave and resume any time; **Finish** clears it.
 
 ### Fair Traitor rotation
 

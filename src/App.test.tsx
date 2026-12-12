@@ -11,9 +11,11 @@ const stored = (): Session => JSON.parse(localStorage.getItem(STORAGE_KEY)!);
 const holdButton = () => screen.getByRole('button', { name: 'Hold to view' });
 const card = () => screen.queryByRole('dialog', { name: 'Your role' });
 
+/** Renders the app and enters the Traitors mode (the home screen is tested separately). */
 function setup() {
   const user = userEvent.setup();
   const utils = render(<App passDelayMs={0} />);
+  fireEvent.click(screen.getByRole('button', { name: /^Traitors/ }));
   return { user, ...utils };
 }
 
@@ -50,6 +52,20 @@ async function dealEveryone(user: User) {
 }
 
 beforeEach(() => localStorage.clear());
+
+describe('home', () => {
+  it('offers both modes and remembers progress', async () => {
+    const user = userEvent.setup();
+    render(<App passDelayMs={0} />);
+    expect(screen.getByRole('heading', { name: 'Padel' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Americano/ }));
+    expect(screen.getByRole('button', { name: 'Start Americano' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Back to modes' }));
+    await user.click(screen.getByRole('button', { name: /^Traitors/ }));
+    expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
+    expect(document.documentElement.dataset.mode).toBe('traitors');
+  });
+});
 
 describe('setup', () => {
   it('explains how to play', async () => {
@@ -190,6 +206,7 @@ describe('dealing', () => {
   it('ignores holds until the pass delay has passed', async () => {
     const user = userEvent.setup();
     render(<App passDelayMs={10_000} />);
+    await user.click(screen.getByRole('button', { name: /^Traitors/ }));
     await addPlayers(user, ['Ana', 'Ben']);
     await user.click(screen.getByRole('button', { name: 'Start Game' }));
     expect(holdButton()).toBeDisabled();
@@ -286,26 +303,31 @@ describe('playing and reveal', () => {
     await user.click(screen.getByRole('button', { name: 'Edit players' }));
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reset' }));
-    expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
-    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Padel' })).toBeInTheDocument();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });
 
 describe('americano', () => {
-  it('runs a five-player Americano from setup, with standings and undo', async () => {
-    const { user } = setup();
+  it('runs a five-player Americano with standings and undo', async () => {
+    const user = userEvent.setup();
+    render(<App passDelayMs={0} />);
+    await user.click(screen.getByRole('button', { name: /^Americano/ }));
     await addPlayers(user, ['Ana', 'Ben', 'Cal', 'Dee', 'Eli']);
-    await user.click(screen.getByRole('button', { name: 'Americano' }));
+    await user.click(screen.getByRole('button', { name: '12' }));
+    await user.click(screen.getByRole('button', { name: '16' }));
+    await user.click(screen.getByRole('button', { name: 'Start Americano' }));
+    expect(document.documentElement.dataset.mode).toBe('americano');
     expect(screen.getByRole('heading', { name: 'Match 1 of 5' })).toBeInTheDocument();
     expect(screen.getByText('Ana + Ben')).toBeInTheDocument();
     expect(screen.getByText('Cal + Eli')).toBeInTheDocument();
-    expect(screen.getByText('Sitting out: Dee')).toBeInTheDocument();
+    expect(screen.getByText(/Sitting out: Dee/)).toBeInTheDocument();
 
-    // 8 by default; bump to 10 – 6.
-    await user.click(screen.getByRole('button', { name: 'More points' }));
-    await user.click(screen.getByRole('button', { name: 'More points' }));
-    expect(screen.getByLabelText('Points for second pair')).toHaveTextContent('6');
+    // 8–8 by default; either stepper moves both. Bump to 10 – 6.
+    await user.click(screen.getByRole('button', { name: 'More points for Ana and Ben' }));
+    await user.click(screen.getByRole('button', { name: 'Fewer points for Cal and Eli' }));
+    expect(screen.getByLabelText('Points for Ana and Ben')).toHaveTextContent('10');
+    expect(screen.getByLabelText('Points for Cal and Eli')).toHaveTextContent('6');
     await user.click(screen.getByRole('button', { name: 'Save match' }));
     expect(screen.getByRole('heading', { name: 'Match 2 of 5' })).toBeInTheDocument();
     const rows = within(screen.getByLabelText('Standings')).getAllByRole('listitem');
@@ -316,15 +338,19 @@ describe('americano', () => {
     await user.click(screen.getByRole('button', { name: 'Undo last match' }));
     expect(screen.getByRole('heading', { name: 'Match 1 of 5' })).toBeInTheDocument();
 
-    // Leaving keeps progress; the setup button offers to resume once a match is saved.
+    // Leaving keeps progress; setup offers to resume and home shows where it's up to.
     await user.click(screen.getByRole('button', { name: 'Save match' }));
-    await user.click(screen.getByRole('button', { name: 'Back to setup' }));
+    await user.click(screen.getByRole('button', { name: 'Back to Americano setup' }));
+    expect(screen.getByRole('button', { name: '12' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Back to modes' }));
+    expect(screen.getByText('Match 2 of 5')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Americano/ }));
     await user.click(screen.getByRole('button', { name: 'Resume Americano' }));
     expect(screen.getByRole('heading', { name: 'Match 2 of 5' })).toBeInTheDocument();
     for (let m = 2; m <= 5; m++) await user.click(screen.getByRole('button', { name: 'Save match' }));
     expect(screen.getByRole('heading', { name: 'Final standings' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Finish' }));
-    expect(screen.getByRole('button', { name: 'Americano' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Americano' })).toBeInTheDocument();
     expect(stored().americano).toBeNull();
   });
 });
@@ -352,7 +378,7 @@ describe('persistence', () => {
 
   it('restores a valid saved setup', () => {
     const session: Session = {
-      version: 7,
+      version: 8,
       phase: 'setup',
       players: [
         { id: 'a', name: 'Ana' },
@@ -372,6 +398,7 @@ describe('persistence', () => {
       ],
       current: null,
       americano: null,
+      americanoPoints: 16,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(session));
     render(<App passDelayMs={0} />);
@@ -382,11 +409,12 @@ describe('persistence', () => {
   });
 
   it('shows an error screen for malformed saved data and can start fresh', async () => {
-    localStorage.setItem(STORAGE_KEY, '{"version":7,"players":"oops"}');
-    const { user } = setup();
+    localStorage.setItem(STORAGE_KEY, '{"version":8,"players":"oops"}');
+    const user = userEvent.setup();
+    render(<App passDelayMs={0} />);
     expect(screen.getByText("Saved game couldn't be loaded")).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Start fresh' }));
-    expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Padel' })).toBeInTheDocument();
     expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 });

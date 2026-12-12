@@ -61,7 +61,7 @@ function isCurrentRound(v: unknown, playerIds: Set<string>): v is CurrentRound {
 
 /** Validates unknown data as a Session. Returns null for anything malformed or from an older version. */
 export function parseSession(data: unknown): Session | null {
-  if (!isObject(data) || data.version !== 7) return null;
+  if (!isObject(data) || data.version !== 8) return null;
   const { players, history } = data;
   if (!Array.isArray(players)) return null;
   for (const p of players) {
@@ -81,9 +81,10 @@ export function parseSession(data: unknown): Session | null {
   if (data.rounds.length !== data.completedRounds) return null;
 
   if (data.americano !== null && !isAmericano(data.americano, ids)) return null;
+  if (!isCount(data.americanoPoints) || data.americanoPoints < 1) return null;
   const { phase, current } = data;
   if (phase === 'americano' && data.americano === null) return null;
-  if (phase === 'setup' || phase === 'americano') {
+  if (phase === 'home' || phase === 'setup' || phase === 'americano-setup' || phase === 'americano') {
     if (current !== null) return null;
   } else if (phase === 'dealing' || phase === 'playing' || phase === 'revealed') {
     if (!isCurrentRound(current, ids)) return null;
