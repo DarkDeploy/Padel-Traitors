@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface Props {
   /** The secret content, shown only while the button is held down. */
@@ -101,13 +102,17 @@ export default function HoldToView({ children, onViewed, delayMs }: Props) {
         <span className="hold-label">Hold to view</span>
       </button>
 
-      {holding && (
-        <div className="hold-overlay" role="dialog" aria-label="Your role">
-          <div className="hold-fit" ref={fitted}>
-            {children}
-          </div>
-        </div>
-      )}
+      {holding &&
+        // Rendered at the page root: inside the animated screen, "fixed" would mean
+        // fixed to that screen, which can be taller than the phone.
+        createPortal(
+          <div className="hold-overlay" role="dialog" aria-label="Your role">
+            <div className="hold-fit" ref={fitted}>
+              {children}
+            </div>
+          </div>,
+          document.body,
+        )}
     </>
   );
 }

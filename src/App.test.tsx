@@ -78,9 +78,9 @@ describe('setup', () => {
   });
 
   it('dismisses a sheet by dragging the handle down, but not a short drag', async () => {
-    const { user, container } = setup();
+    const { user } = setup();
     await user.click(screen.getByRole('button', { name: 'How it works' }));
-    const handle = () => container.querySelector('.sheet-handle')!;
+    const handle = () => document.querySelector('.sheet-handle')!;
     fireEvent.pointerDown(handle(), { pointerId: 1, clientY: 100 });
     fireEvent.pointerMove(handle(), { pointerId: 1, clientY: 140 });
     fireEvent.pointerUp(handle(), { pointerId: 1, clientY: 140 });

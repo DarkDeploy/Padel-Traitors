@@ -84,6 +84,8 @@ body {
 
 body {
   color: var(--text);
+  /* A single very long name must wrap, never widen the page (phones zoom out if it does). */
+  overflow-wrap: break-word;
   font-family: var(--font);
   font-size: 17px;
   line-height: 1.45;
@@ -890,6 +892,8 @@ input::placeholder {
 }
 
 .pair-names {
+  flex: 1;
+  min-width: 0;
   font-weight: 600;
   font-size: 1.05rem;
 }
@@ -939,7 +943,7 @@ input::placeholder {
 
 .standings li {
   display: grid;
-  grid-template-columns: 1.5ch 1fr auto auto;
+  grid-template-columns: 1.5ch minmax(0, 1fr) auto auto;
   gap: 12px;
   align-items: baseline;
   padding: 10px 0;
@@ -1107,6 +1111,11 @@ input::placeholder {
   touch-action: none;
   width: 100%;
   max-width: 480px;
+  /* Never taller than the phone: a long sheet scrolls inside itself instead. */
+  max-height: calc(100vh - 12px);
+  max-height: calc(100dvh - 12px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   background: var(--surface);
   border-top: 1px solid var(--line-strong);
   border-radius: 28px 28px 0 0;
@@ -1115,6 +1124,14 @@ input::placeholder {
   flex-direction: column;
   gap: 12px;
   animation: sheet 0.35s var(--ease);
+}
+
+.dialog.scrollable {
+  touch-action: pan-y;
+}
+
+.dialog > * {
+  flex: none;
 }
 
 .dialog.dragging {

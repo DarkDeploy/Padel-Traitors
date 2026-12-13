@@ -11,6 +11,7 @@ import {
   Finger,
   holdAndRead,
   holdButton,
+  LONG_NAMES,
   openApp,
   revealAll,
   roleCard,
@@ -75,6 +76,26 @@ describe('hold to view, with a real finger', () => {
     // Shortly after, it works for the next player.
     await holdButton(page).waitFor({ timeout: 3000 });
     expect((await holdAndRead(page)).traitor).toBe(true);
+    await app.close();
+  });
+
+  it('covers exactly the visible screen, even when the page behind is taller and scrolled', async () => {
+    // Long names on a small phone make the handover screen taller than the display.
+    const app = await openApp('iPhone SE', { session: dealt(LONG_NAMES, { traitors: [0, 1, 2] }) });
+    const { page } = app;
+    await holdButton(page).waitFor();
+    await page.evaluate(() => window.scrollTo(0, 60));
+    const { x, y } = await centre(holdButton(page));
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await roleCard(page).waitFor();
+    const viewport = page.viewportSize()!;
+    const overlay = (await page.locator('.hold-overlay').boundingBox())!;
+    expect([overlay.x, overlay.y, overlay.width, overlay.height].map(Math.round)).toEqual([0, 0, viewport.width, viewport.height]);
+    const card = (await roleCard(page).boundingBox())!;
+    expect(card.y).toBeGreaterThanOrEqual(0);
+    expect(card.y + card.height).toBeLessThanOrEqual(viewport.height);
+    await page.mouse.up();
     await app.close();
   });
 

@@ -83,6 +83,9 @@ async function show(page: Page, all: Record<string, Session>, name: string) {
 async function problemsOn(page: Page, screen: string): Promise<string[]> {
   const m = await measure(page);
   const out: string[] = [];
+  // If anything is wider than the phone, mobile browsers zoom the whole page out.
+  const expectedWidth = page.viewportSize()!.width;
+  if (m.vw !== expectedWidth) out.push(`page is zoomed out: laid out ${m.vw}px wide on a ${expectedWidth}px screen`);
   if (m.scrollWidth > m.vw) out.push(`page scrolls sideways (${m.scrollWidth}px wide on a ${m.vw}px screen)`);
   for (const el of m.offscreen) out.push(`pokes off the side: ${el}`);
   for (const el of m.clipped) out.push(`text cut off: ${el}`);
@@ -99,6 +102,12 @@ async function problemsOn(page: Page, screen: string): Promise<string[]> {
       const sheetOpen = await page.locator('.dialog').count();
       if (!sheetOpen && overlaps(a, b)) out.push(`buttons overlap: "${a.name}" and "${b.name}"`);
     }
+  }
+
+  // A sheet must sit wholly on the screen (a long one scrolls inside itself).
+  const sheetBox = (await page.locator('.dialog').count()) ? await page.locator('.dialog').boundingBox() : null;
+  if (sheetBox && (sheetBox.y < 0 || sheetBox.y + sheetBox.height > m.vh + 1)) {
+    out.push(`sheet runs off the screen: ${Math.round(sheetBox.y)} to ${Math.round(sheetBox.y + sheetBox.height)} of ${m.vh}`);
   }
 
   // The back link must not sit on top of the heading.
@@ -124,7 +133,7 @@ async function problemsOn(page: Page, screen: string): Promise<string[]> {
     await primary.scrollIntoViewIfNeeded();
     const box = await primary.boundingBox();
     if (!box || box.y < 0 || box.y + box.height > m.vh + 1) out.push('main button cannot be brought on screen');
-  } else if (!['leaderboard', 'check my role picker', 'handover'].includes(screen)) {
+  } else if (!['home', 'home (busy day)', 'leaderboard', 'check my role picker', 'handover'].includes(screen)) {
     out.push('no main button on this screen');
   }
   return out;

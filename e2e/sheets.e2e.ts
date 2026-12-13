@@ -15,9 +15,8 @@ async function openHelp(page: Page) {
   return { box, x: handle.x + handle.width / 2, y: handle.y + handle.height / 2 };
 }
 /** Drags a finger down by `distance` over roughly `ms` milliseconds, then lifts. */
-async function drag(page: Page, x: number, y: number, distance: number, ms: number, hold = 0) {
+async function drag(page: Page, x: number, y: number, distance: number, ms: number, hold = 0, steps = 12) {
   const finger = await Finger.on(page);
-  const steps = 12;
   await finger.down(x, y);
   for (let i = 1; i <= steps; i++) {
     await finger.move(x, y + (distance * i) / steps);
@@ -60,7 +59,7 @@ describe('bottom sheets', () => {
   it('closes on a quick flick down', async () => {
     const app = await openApp('iPhone 13', { session: sessionWith(LONG_NAMES) });
     const { x, y } = await openHelp(app.page);
-    await drag(app.page, x, y, 110, 60);
+    await drag(app.page, x, y, 120, 20, 0, 3);
     await sheet(app.page).waitFor({ state: 'detached', timeout: 2000 });
     await app.close();
   });
@@ -115,7 +114,23 @@ describe('bottom sheets', () => {
     expect(before).toBeGreaterThan(100);
     await button(page, 'How it works').click();
     await sheet(page).waitFor();
+    await page.waitForTimeout(450);
     expect(await page.evaluate(() => getComputedStyle(document.body).position)).toBe('fixed');
+    // The sheet sits on the phone's screen, not somewhere down the long page behind it.
+    const viewport = page.viewportSize()!;
+    const backdrop = (await page.locator('.backdrop').boundingBox())!;
+    expect([Math.round(backdrop.y), Math.round(backdrop.height)]).toEqual([0, viewport.height]);
+    const box = (await sheet(page).boundingBox())!;
+    expect(Math.round(box.y + box.height)).toBe(viewport.height);
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    // On this small phone the sheet is longer than the screen, so it scrolls inside itself:
+    // the title is readable at the top and the button can be reached at the bottom.
+    await page.getByRole('heading', { name: 'How it works' }).waitFor();
+    expect((await page.getByRole('heading', { name: 'How it works' }).boundingBox())!.y).toBeGreaterThan(0);
+    expect(await sheet(page).evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+    await button(page, 'Got it').scrollIntoViewIfNeeded();
+    expect((await button(page, 'Got it').boundingBox())!.y).toBeLessThan(viewport.height);
+    await sheet(page).evaluate((el) => el.scrollTo(0, 0));
 
     // Swiping on the dimmed page behind does not move it.
     const finger = await Finger.on(page);

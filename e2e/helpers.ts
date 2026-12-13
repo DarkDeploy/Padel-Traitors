@@ -13,7 +13,15 @@ export const BASE_URL = `http://localhost:${PORT}/`;
  */
 export const PHONES = ['iPhone SE', 'iPhone SE (2022) in Safari', 'Galaxy S9+', 'iPhone 13', 'Pixel 5', 'iPhone 13 Pro Max'] as const;
 const CUSTOM_DEVICES: Record<string, (typeof devices)[string]> = {
-  'iPhone SE (2022) in Safari': { ...devices['iPhone SE'], viewport: { width: 375, height: 548 }, deviceScaleFactor: 2 },
+  'iPhone SE (2022) in Safari': {
+    userAgent: devices['iPhone 13'].userAgent,
+    viewport: { width: 375, height: 548 },
+    screen: { width: 375, height: 667 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+    defaultBrowserType: 'webkit',
+  },
 };
 const deviceFor = (name: string) => CUSTOM_DEVICES[name] ?? devices[name];
 export const SEVEN = ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus'];

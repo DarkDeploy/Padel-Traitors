@@ -372,12 +372,12 @@ describe('the Traitors round table', () => {
   });
 
   it('never shows the Traitors or the mission before the host reveals them', async () => {
-    const { user, container } = open();
+    const { user } = open();
     await user.click(button(/^Traitors/));
     await addPlayers(user, ['Ana', 'Ben', 'Cal', 'Dee', 'Eli']);
     await user.click(button('Start Game'));
     await dealEveryone(user);
-    const secretText = () => container.textContent!;
+    const secretText = () => document.body.textContent!; // includes sheets and overlays
     expect(secretText()).not.toMatch(/Traitor (was|were)|secret mission|Dare ·/i);
     await user.click(button('End round & reveal'));
     expect(secretText()).not.toMatch(/The Traitors? (was|were)/);

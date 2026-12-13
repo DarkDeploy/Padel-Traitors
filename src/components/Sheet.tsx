@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 interface Props {
   labelledBy: string;
@@ -8,12 +9,24 @@ interface Props {
   onClose: () => void;
 }
 
+const FLICK_WINDOW_MS = 100;
+
 /** iOS-style bottom sheet: dismiss on Escape, tap outside, a long drag or a quick flick. */
 export default function Sheet({ labelledBy, role = 'dialog', className, children, onClose }: Props) {
   const sheet = useRef<HTMLDivElement>(null);
   const [dragY, setDragY] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'dragging' | 'settling' | 'closing'>('idle');
-  const drag = useRef<{ id: number; startY: number; lastY: number; lastT: number; velocity: number } | null>(null);
+  // A sheet taller than the phone scrolls inside itself; then only the handle drags it.
+  const [scrollable, setScrollable] = useState(false);
+  useEffect(() => {
+    const el = sheet.current;
+    if (!el) return;
+    const measure = () => setScrollable(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+  const drag = useRef<{ id: number; startY: number; samples: { y: number; t: number }[] } | null>(null);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && dismiss();
@@ -54,7 +67,8 @@ export default function Sheet({ labelledBy, role = 'dialog', className, children
     const target = e.target as HTMLElement;
     // Buttons, inputs and scrollable lists keep their own gestures.
     if (target.closest('button, input, a, .history')) return;
-    drag.current = { id: e.pointerId, startY: e.clientY, lastY: e.clientY, lastT: e.timeStamp, velocity: 0 };
+    if (scrollable && !target.closest('.sheet-handle')) return;
+    drag.current = { id: e.pointerId, startY: e.clientY, samples: [{ y: e.clientY, t: e.timeStamp }] };
     setPhase('dragging');
     e.currentTarget.setPointerCapture?.(e.pointerId);
   }
@@ -62,10 +76,7 @@ export default function Sheet({ labelledBy, role = 'dialog', className, children
   function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
     const d = drag.current;
     if (!d || e.pointerId !== d.id) return;
-    const dt = Math.max(1, e.timeStamp - d.lastT);
-    d.velocity = (e.clientY - d.lastY) / dt;
-    d.lastY = e.clientY;
-    d.lastT = e.timeStamp;
+    d.samples.push({ y: e.clientY, t: e.timeStamp });
     const dy = e.clientY - d.startY;
     // Follow the finger downwards; resist upwards like iOS rubber-banding.
     setDragY(dy >= 0 ? dy : dy / 6);
@@ -77,7 +88,11 @@ export default function Sheet({ labelledBy, role = 'dialog', className, children
     drag.current = null;
     const dy = e.clientY - d.startY;
     const height = sheet.current?.offsetHeight ?? 400;
-    const flick = d.velocity > 0.5; // px per ms
+    // Speed over the last tenth of a second before lifting. A finger that drags,
+    // pauses and then lifts has no recent movement, so it is not a flick.
+    const recent = d.samples.find((s) => e.timeStamp - s.t <= FLICK_WINDOW_MS);
+    const velocity = recent ? (e.clientY - recent.y) / Math.max(1, e.timeStamp - recent.t) : 0;
+    const flick = velocity > 0.5; // px per ms
     if (dy > height * 0.45 || (flick && dy > 40)) {
       dismiss();
       return;
@@ -88,11 +103,13 @@ export default function Sheet({ labelledBy, role = 'dialog', className, children
 
   const transform = dragY ? `translateY(${dragY}px)` : undefined;
 
-  return (
+  // Rendered at the page root so it is fixed to the phone's screen, not to the
+  // (possibly taller, scrolled) app screen that opened it.
+  return createPortal(
     <div className={`backdrop${phase === 'closing' ? ' closing' : ''}`} onClick={dismiss}>
       <div
         ref={sheet}
-        className={`dialog ${phase}${className ? ` ${className}` : ''}`}
+        className={`dialog ${phase}${scrollable ? ' scrollable' : ''}${className ? ` ${className}` : ''}`}
         role={role}
         aria-modal="true"
         aria-labelledby={labelledBy}
@@ -108,6 +125,7 @@ export default function Sheet({ labelledBy, role = 'dialog', className, children
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
