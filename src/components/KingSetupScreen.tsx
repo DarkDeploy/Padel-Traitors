@@ -2,6 +2,7 @@ import { useState } from 'react';
 import PlayerList from './PlayerList';
 import { kingInProgress } from '../game';
 import type { Session } from '../types';
+import BackLink from './BackLink';
 
 interface Props {
   session: Session;
@@ -48,9 +49,7 @@ export default function KingSetupScreen(props: Props) {
 
   return (
     <main className="screen setup">
-      <button className="corner-btn" aria-label="Back to modes" onClick={onHome}>
-        ×
-      </button>
+      <BackLink label="Games" onClick={onHome} />
       <h1 className="brand">
         King of the <span>Court</span>
       </h1>

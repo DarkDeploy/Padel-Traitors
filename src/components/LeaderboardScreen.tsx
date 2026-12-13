@@ -1,4 +1,5 @@
 import { TRAITORS_POINTS, type DayRow } from '../leaderboard';
+import BackLink from './BackLink';
 
 interface Props {
   rows: DayRow[];
@@ -11,9 +12,7 @@ export default function LeaderboardScreen({ rows, onClose }: Props) {
 
   return (
     <main className="screen board">
-      <button className="corner-btn" aria-label="Close leaderboard" onClick={onClose}>
-        ×
-      </button>
+      <BackLink label="Games" onClick={onClose} />
       <div className="play-head">
         <p className="label">Today</p>
         <h1>{leaders.length > 0 ? `${leaders.join(' & ')} ${leaders.length > 1 ? 'lead' : 'leads'}` : 'Leaderboard'}</h1>

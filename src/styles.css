@@ -154,6 +154,7 @@ h2 {
 /* ───────── Layout ───────── */
 
 .screen {
+  position: relative;
   width: 100%;
   max-width: 480px;
   min-height: 100vh;
@@ -270,23 +271,23 @@ h2 {
   cursor: pointer;
 }
 
-.corner-btn {
+.back-link {
   position: absolute;
-  top: max(10px, env(safe-area-inset-top));
-  right: 10px;
-  width: 44px;
-  height: 44px;
+  top: max(8px, env(safe-area-inset-top));
+  left: 8px;
+  min-height: 44px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 50%;
   background: none;
   color: var(--muted);
-  font-size: 1.6rem;
-  line-height: 1;
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
   cursor: pointer;
   z-index: 1;
 }
 
-:is(.btn, .btn-text, .corner-btn, .player-name, input):focus-visible {
+:is(.btn, .btn-text, .back-link, .player-name, input):focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 3px;
 }
@@ -440,14 +441,10 @@ input::placeholder {
   text-align: center;
 }
 
-.setup {
-  position: relative;
-}
-
-/* Leave room for the close button beside the title. */
+/* Sit the title below the back link. */
 .setup .brand {
   font-size: clamp(1.5rem, 7.2vw, 2.2rem);
-  padding-right: 40px;
+  padding-top: 40px;
   white-space: nowrap;
 }
 
@@ -789,7 +786,7 @@ input::placeholder {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 32px;
+  padding-top: 44px;
 }
 
 .rotation {

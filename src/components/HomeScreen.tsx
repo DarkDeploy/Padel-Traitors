@@ -6,10 +6,12 @@ interface Props {
   kingStatus: string | null;
   /** Shown once anything has been scored today. */
   onLeaderboard: (() => void) | null;
+  /** Clears every game; offered once there is something to clear. */
+  onReset: (() => void) | null;
   onChoose: (mode: Mode) => void;
 }
 
-export default function HomeScreen({ traitorsStatus, americanoStatus, kingStatus, onLeaderboard, onChoose }: Props) {
+export default function HomeScreen({ traitorsStatus, americanoStatus, kingStatus, onLeaderboard, onReset, onChoose }: Props) {
   return (
     <main className="screen home">
       <h1 className="brand brand-home">Padel</h1>
@@ -35,6 +37,13 @@ export default function HomeScreen({ traitorsStatus, americanoStatus, kingStatus
         <button className="btn btn-ghost btn-block board-btn" onClick={onLeaderboard}>
           Leaderboard
         </button>
+      )}
+      {onReset && (
+        <footer className="footnote">
+          <button className="btn-text" onClick={onReset}>
+            Reset all games
+          </button>
+        </footer>
       )}
     </main>
   );

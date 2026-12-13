@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import * as game from './game';
 import { clearSession, loadSession, saveSession } from './storage';
-import type { Session } from './types';
+import type { Mode, Session } from './types';
 import ConfirmDialog from './components/ConfirmDialog';
 import CorruptDataScreen from './components/CorruptDataScreen';
 import { useEffect } from 'react';
@@ -23,7 +23,39 @@ import { rotation } from './rotation';
 import SetupScreen from './components/SetupScreen';
 import WhoWonSheet from './components/WhoWonSheet';
 
-type Dialog = 'next' | 'reset' | 'abandon' | 'reveal' | 'endking' | null;
+type Dialog =
+  | 'next'
+  | 'abandon'
+  | 'reveal'
+  | 'endking'
+  | 'reset-all'
+  | 'reset-traitors'
+  | 'reset-americano'
+  | 'reset-king'
+  | null;
+
+const RESET_COPY = {
+  'reset-all': {
+    title: 'Reset all games?',
+    body: "Every game's scores and the leaderboard will be cleared. Players stay.",
+    confirm: 'Reset all',
+  },
+  'reset-traitors': {
+    title: 'Reset Traitors?',
+    body: "Its rounds, scores and Traitor history will be cleared. Other games aren't affected.",
+    confirm: 'Reset',
+  },
+  'reset-americano': {
+    title: 'Reset Americano?',
+    body: "Its matches and scores will be cleared. Other games aren't affected.",
+    confirm: 'Reset',
+  },
+  'reset-king': {
+    title: 'Reset King of the Court?',
+    body: "Its challenges and scores will be cleared. Other games aren't affected.",
+    confirm: 'Reset',
+  },
+} as const;
 
 /** Re-checking a role after dealing: first pick a name, then hold to view. Never persisted. */
 type Recheck = { step: 'pick' } | { step: 'view'; playerId: string; viewed: boolean } | null;
@@ -117,6 +149,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         americanoStatus={am && amIndex !== -1 && amIndex > 0 ? `Match ${amIndex + 1} of ${schedule(am.playerIds.length).length}` : null}
         kingStatus={game.kingInProgress(session) ? `Challenge ${session.king!.log.length + 1} in progress` : null}
         onLeaderboard={hasDayPoints(session) ? () => setShowBoard(true) : null}
+        onReset={game.hasGameData(session) ? () => setDialog('reset-all') : null}
         onChoose={(m) => update((s) => game.chooseMode(s, m))}
       />
     );
@@ -130,7 +163,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         onPoints={(n) => update((s) => game.setAmericanoPoints(s, n))}
         onStart={() => apply((s) => game.startAmericano(s))}
         onHome={() => update(game.goHome)}
-        onReset={() => setDialog('reset')}
+        onReset={() => setDialog('reset-americano')}
       />
     );
   } else if (session.phase === 'king-setup') {
@@ -143,7 +176,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         onOptions={(options) => update((s) => game.setKingOptions(s, options))}
         onStart={() => apply((s) => game.startKing(s))}
         onHome={() => update(game.goHome)}
-        onReset={() => setDialog('reset')}
+        onReset={() => setDialog('reset-king')}
       />
     );
   } else if (session.phase === 'king' && session.king) {
@@ -175,7 +208,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
           if (!nextId) navigator.vibrate?.([20, 40, 20]); // everyone's in
           update(game.passPhone);
         }}
-        cornerLabel="Back to setup"
+        cornerLabel="Setup"
         onCorner={() => setDialog('abandon')}
       />
     );
@@ -199,7 +232,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
           card={cardFor(recheck.playerId)}
           onViewed={() => setRecheck({ ...recheck, viewed: true })}
           onDone={() => setRecheck(null)}
-          cornerLabel="Cancel"
+          cornerLabel="Back"
           onCorner={() => setRecheck(null)}
         />
       );
@@ -247,7 +280,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         onTraitorCount={(n) => update((s) => game.setTraitorCount(s, n))}
         onStart={() => apply((s) => game.startRound(s))}
         onHome={() => update(game.goHome)}
-        onReset={() => setDialog('reset')}
+        onReset={() => setDialog('reset-traitors')}
         scores={game.scores(session)}
       />
     );
@@ -314,15 +347,19 @@ export default function App({ passDelayMs = 600 }: AppProps) {
           Roles will be dealt again.
         </ConfirmDialog>
       )}
-      {dialog === 'reset' && (
+      {dialog && dialog in RESET_COPY && (
         <ConfirmDialog
-          title="Reset everything?"
-          confirmLabel="Reset"
+          title={RESET_COPY[dialog as keyof typeof RESET_COPY].title}
+          confirmLabel={RESET_COPY[dialog as keyof typeof RESET_COPY].confirm}
           danger
-          onConfirm={resetSession}
+          onConfirm={() => {
+            setDialog(null);
+            if (dialog === 'reset-all') update(game.resetAll);
+            else update((s) => game.resetMode(s, dialog.slice('reset-'.length) as Mode));
+          }}
           onCancel={() => setDialog(null)}
         >
-          All players and history will be deleted.
+          {RESET_COPY[dialog as keyof typeof RESET_COPY].body}
         </ConfirmDialog>
       )}
     </>

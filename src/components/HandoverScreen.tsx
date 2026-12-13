@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import HoldToView from './HoldToView';
+import BackLink from './BackLink';
 
 interface Props {
   name: string;
@@ -11,7 +12,7 @@ interface Props {
   card: ReactNode;
   onViewed: () => void;
   onDone: () => void;
-  /** Top-left corner action (back to setup, or cancel a re-check). */
+  /** Label for the top-left way back (to setup, or out of a re-check). */
   cornerLabel: string;
   onCorner: () => void;
 }
@@ -21,9 +22,7 @@ export default function HandoverScreen(props: Props) {
 
   return (
     <main className="screen screen-center handover">
-      <button className="corner-btn" aria-label={props.cornerLabel} onClick={props.onCorner}>
-        ×
-      </button>
+      <BackLink label={props.cornerLabel} onClick={props.onCorner} />
 
       <div className="handover-top">
         <p className="muted">Pass the phone to</p>

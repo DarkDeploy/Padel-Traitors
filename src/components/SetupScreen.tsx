@@ -4,6 +4,7 @@ import HowToPlay from './HowToPlay';
 import PlayerList from './PlayerList';
 import { configError } from '../game';
 import type { Session } from '../types';
+import BackLink from './BackLink';
 
 interface Props {
   session: Session;
@@ -30,9 +31,7 @@ export default function SetupScreen(props: Props) {
 
   return (
     <main className="screen setup">
-      <button className="corner-btn" aria-label="Back to modes" onClick={onHome}>
-        ×
-      </button>
+      <BackLink label="Games" onClick={onHome} />
       <h1 className="brand">
         Padel <span>Traitors</span>
       </h1>

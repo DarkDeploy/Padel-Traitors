@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { nextMatchIndex, schedule, standings, type AmericanoState } from '../americano';
+import BackLink from './BackLink';
 
 interface Props {
   state: AmericanoState;
@@ -35,9 +36,7 @@ export default function AmericanoScreen({ state, nameOf, onRecord, onUndo, onFin
 
   return (
     <main className="screen americano">
-      <button className="corner-btn" aria-label="Back to Americano setup" onClick={onExit}>
-        ×
-      </button>
+      <BackLink label="Setup" onClick={onExit} />
       <div className="play-head">
         <p className="label">Americano</p>
         <h1>{done ? 'Final standings' : `Match ${i + 1} of ${matches.length}`}</h1>

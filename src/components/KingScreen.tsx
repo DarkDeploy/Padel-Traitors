@@ -1,4 +1,5 @@
 import { kingStandings, position, type KingState, type Outcome } from '../king';
+import BackLink from './BackLink';
 
 interface Props {
   state: KingState;
@@ -17,9 +18,7 @@ export default function KingScreen({ state, nameOf, onRecord, onUndo, onEnd, onE
 
   return (
     <main className="screen americano">
-      <button className="corner-btn" aria-label="Back to King of the Court setup" onClick={onExit}>
-        ×
-      </button>
+      <BackLink label="Setup" onClick={onExit} />
       <div className="play-head">
         <p className="label">King of the Court</p>
         <h1>Challenge {state.log.length + 1}</h1>

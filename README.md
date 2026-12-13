@@ -34,6 +34,10 @@ The app opens on a mode picker: **Traitors**, **Americano** or **King of the Cou
 
 Two kings defend the court against two challengers while everyone else queues. Each challenge is a short match (first to 3, 5 or 7, set on the setup screen); the host taps **Kings held** or **Challengers won**. Kings bank a configurable number of points each (1, 3, 5 or 10) for every challenge they see off; taking the throne scores nothing by itself. The app handles the queue, splitting returning pairs when needed so partners keep changing. **End game** banks the scores.
 
+### Resetting
+
+**Reset** on a game's setup screen clears only that game's rounds, scores and history. **Reset all games** on the home screen clears every game and the leaderboard. Players stay in the list either way; remove them with × on any setup screen.
+
 ### Leaderboard
 
 Once anything has been scored, the home screen shows **Leaderboard**: every player's total for the day with a breakdown by game. Traitors rounds are worth 5 points for a win as Faithful and 10 as a Traitor (once the host has recorded who won); Americano and King of the Court count the points scored, including games still in progress.

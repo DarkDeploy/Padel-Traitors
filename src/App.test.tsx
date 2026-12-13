@@ -61,7 +61,7 @@ describe('home', () => {
     expect(screen.queryByRole('button', { name: 'Leaderboard' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Americano/ }));
     expect(screen.getByRole('button', { name: 'Start Americano' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Back to modes' }));
+    await user.click(screen.getByRole('button', { name: 'Games' }));
     await user.click(screen.getByRole('button', { name: /^Traitors/ }));
     expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
     expect(document.documentElement.dataset.mode).toBe('traitors');
@@ -293,7 +293,7 @@ describe('playing and reveal', () => {
     expect(within(sheet).getByText(getFaithfulMission(firstMission)!.title)).toBeInTheDocument();
   });
 
-  it('resets the session after confirmation', async () => {
+  it('resets only Traitors from its own setup, keeping the players', async () => {
     const { user } = setup();
     await startGame(user, ['Ana', 'Ben']);
     await dealEveryone(user);
@@ -302,10 +302,54 @@ describe('playing and reveal', () => {
     await user.click(screen.getByRole('button', { name: 'Reveal the Traitor' }));
     await user.click(screen.getByRole('button', { name: 'Reveal the Faithful mission' }));
     await user.click(screen.getByRole('button', { name: 'Edit players' }));
+    expect(screen.getByRole('button', { name: 'Start Next Game' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reset' }));
+    const dialog = screen.getByRole('alertdialog');
+    expect(dialog).toHaveTextContent('Reset Traitors?');
+    await user.click(within(dialog).getByRole('button', { name: 'Reset' }));
+    expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
+    expect(screen.getByText('Ana')).toBeInTheDocument();
+    expect(stored().rounds).toEqual([]);
+    expect(stored().history).toEqual({});
+    expect(stored().players).toHaveLength(2);
+  });
+});
+
+describe('resetting', () => {
+  it('resets one game without touching the others, and everything from the home screen', async () => {
+    const user = userEvent.setup();
+    render(<App passDelayMs={0} />);
+    expect(screen.queryByRole('button', { name: 'Reset all games' })).not.toBeInTheDocument();
+
+    // Score something in Americano and in King of the Court.
+    await user.click(screen.getByRole('button', { name: /^Americano/ }));
+    await addPlayers(user, ['Ana', 'Ben', 'Cal', 'Dee']);
+    await user.click(screen.getByRole('button', { name: 'Start Americano' }));
+    await user.click(screen.getByRole('button', { name: 'Save match' }));
+    await user.click(screen.getByRole('button', { name: 'Setup' }));
+    await user.click(screen.getByRole('button', { name: 'Games' }));
+    await user.click(screen.getByRole('button', { name: /^King of the Court/ }));
+    await user.click(screen.getByRole('button', { name: 'Start game' }));
+    await user.click(screen.getByRole('button', { name: 'Kings held' }));
+    await user.click(screen.getByRole('button', { name: 'Setup' }));
+
+    // Resetting King of the Court leaves Americano alone.
+    await user.click(screen.getByRole('button', { name: 'Reset' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Reset King of the Court?');
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reset' }));
-    expect(screen.getByRole('heading', { name: 'Padel' })).toBeInTheDocument();
-    expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(stored().king).toBeNull();
+    expect(stored().americano!.results[0]).toBe(8);
+    expect(screen.getByRole('button', { name: 'Start game' })).toBeInTheDocument();
+
+    // Reset all, from the home screen, clears the rest but keeps the players.
+    await user.click(screen.getByRole('button', { name: 'Games' }));
+    await user.click(screen.getByRole('button', { name: 'Reset all games' }));
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Players stay');
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reset all' }));
+    expect(stored().americano).toBeNull();
+    expect(stored().players).toHaveLength(4);
+    expect(screen.queryByRole('button', { name: 'Leaderboard' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset all games' })).not.toBeInTheDocument();
   });
 });
 
@@ -341,9 +385,9 @@ describe('americano', () => {
 
     // Leaving keeps progress; setup offers to resume and home shows where it's up to.
     await user.click(screen.getByRole('button', { name: 'Save match' }));
-    await user.click(screen.getByRole('button', { name: 'Back to Americano setup' }));
+    await user.click(screen.getByRole('button', { name: 'Setup' }));
     expect(screen.getByRole('button', { name: '12' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Back to modes' }));
+    await user.click(screen.getByRole('button', { name: 'Games' }));
     expect(screen.getByText('Match 2 of 5')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Americano/ }));
     await user.click(screen.getByRole('button', { name: 'Resume Americano' }));
@@ -386,7 +430,7 @@ describe('king of the court', () => {
     await user.click(screen.getByRole('button', { name: 'Kings held' }));
 
     // Settings lock once a game is under way; home shows progress.
-    await user.click(screen.getByRole('button', { name: 'Back to King of the Court setup' }));
+    await user.click(screen.getByRole('button', { name: 'Setup' }));
     expect(within(screen.getByRole('group', { name: 'Points per hold' })).getByRole('button', { name: '1' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Resume game' }));
 
@@ -398,13 +442,13 @@ describe('king of the court', () => {
     expect(stored().results).toEqual([expect.objectContaining({ mode: 'king' })]);
 
     // The day leaderboard adds it up with a breakdown.
-    await user.click(screen.getByRole('button', { name: 'Back to modes' }));
+    await user.click(screen.getByRole('button', { name: 'Games' }));
     await user.click(screen.getByRole('button', { name: 'Leaderboard' }));
     expect(screen.getByRole('heading', { name: 'Ana & Ben lead' })).toBeInTheDocument();
     const board = within(screen.getByLabelText('Day leaderboard')).getAllByRole('listitem');
     expect(board[0]).toHaveTextContent('Traitors 0 · Americano 0 · King 20');
     expect(board).toHaveLength(7);
-    await user.click(screen.getByRole('button', { name: 'Close leaderboard' }));
+    await user.click(screen.getByRole('button', { name: 'Games' }));
     expect(screen.getByRole('heading', { name: 'Padel' })).toBeInTheDocument();
   });
 });

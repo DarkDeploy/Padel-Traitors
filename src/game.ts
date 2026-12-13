@@ -359,3 +359,46 @@ export function finishKing(session: Session): Session {
   if (session.phase !== 'king') return session;
   return { ...bankKing(session), phase: 'king-setup' };
 }
+
+/** True when any game has something recorded: used to offer "Reset all" on the home screen. */
+export function hasGameData(session: Session): boolean {
+  return (
+    session.rounds.length > 0 ||
+    session.results.length > 0 ||
+    session.current !== null ||
+    !!session.americano?.results.some((r) => r !== null) ||
+    kingInProgress(session)
+  );
+}
+
+/** Clears one game's rounds, scores and history. Players, settings and the other games are untouched. */
+export function resetMode(session: Session, mode: Mode): Session {
+  if (!inSetup(session)) return session;
+  if (mode === 'americano') {
+    return { ...session, americano: null, results: session.results.filter((r) => r.mode !== 'americano') };
+  }
+  if (mode === 'king') {
+    return { ...session, king: null, results: session.results.filter((r) => r.mode !== 'king') };
+  }
+  return {
+    ...session,
+    current: null,
+    completedRounds: 0,
+    history: {},
+    previousTraitors: [],
+    previousFaithfulMissionId: null,
+    previousCourtDareId: null,
+    previousSideDareId: null,
+    rounds: [],
+  };
+}
+
+/** Clears every game and the leaderboard. The player list and settings stay. */
+export function resetAll(session: Session): Session {
+  if (session.phase !== 'home') return session;
+  const cleared = (['traitors', 'americano', 'king'] as const).reduce<Session>(
+    (s, mode) => resetMode({ ...s, phase: SETUP_PHASE[mode] }, mode),
+    session,
+  );
+  return { ...cleared, phase: 'home' };
+}
