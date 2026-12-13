@@ -60,7 +60,7 @@ describe('home', () => {
     expect(screen.getByRole('heading', { name: 'Padel' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Leaderboard' })).not.toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Americano/ }));
-    expect(screen.getByRole('button', { name: 'Start Americano' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Start Game' })).toBeDisabled();
     await user.click(screen.getByRole('button', { name: 'Games' }));
     await user.click(screen.getByRole('button', { name: /^Traitors/ }));
     expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
@@ -324,12 +324,12 @@ describe('resetting', () => {
     // Score something in Americano and in King of the Court.
     await user.click(screen.getByRole('button', { name: /^Americano/ }));
     await addPlayers(user, ['Ana', 'Ben', 'Cal', 'Dee']);
-    await user.click(screen.getByRole('button', { name: 'Start Americano' }));
+    await user.click(screen.getByRole('button', { name: 'Start Game' }));
     await user.click(screen.getByRole('button', { name: 'Save match' }));
     await user.click(screen.getByRole('button', { name: 'Setup' }));
     await user.click(screen.getByRole('button', { name: 'Games' }));
     await user.click(screen.getByRole('button', { name: /^King of the Court/ }));
-    await user.click(screen.getByRole('button', { name: 'Start game' }));
+    await user.click(screen.getByRole('button', { name: 'Start Game' }));
     await user.click(screen.getByRole('button', { name: 'Kings held' }));
     await user.click(screen.getByRole('button', { name: 'Setup' }));
 
@@ -339,7 +339,7 @@ describe('resetting', () => {
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Reset' }));
     expect(stored().king).toBeNull();
     expect(stored().americano!.results[0]).toBe(8);
-    expect(screen.getByRole('button', { name: 'Start game' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
 
     // Reset all, from the home screen, clears the rest but keeps the players.
     await user.click(screen.getByRole('button', { name: 'Games' }));
@@ -361,7 +361,7 @@ describe('americano', () => {
     await addPlayers(user, ['Ana', 'Ben', 'Cal', 'Dee', 'Eli']);
     await user.click(screen.getByRole('button', { name: '12' }));
     await user.click(screen.getByRole('button', { name: '16' }));
-    await user.click(screen.getByRole('button', { name: 'Start Americano' }));
+    await user.click(screen.getByRole('button', { name: 'Start Game' }));
     expect(document.documentElement.dataset.mode).toBe('americano');
     expect(screen.getByRole('heading', { name: 'Match 1 of 5' })).toBeInTheDocument();
     expect(screen.getByText('Ana + Ben')).toBeInTheDocument();
@@ -390,12 +390,12 @@ describe('americano', () => {
     await user.click(screen.getByRole('button', { name: 'Games' }));
     expect(screen.getByText('Match 2 of 5')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /^Americano/ }));
-    await user.click(screen.getByRole('button', { name: 'Resume Americano' }));
+    await user.click(screen.getByRole('button', { name: 'Resume Game' }));
     expect(screen.getByRole('heading', { name: 'Match 2 of 5' })).toBeInTheDocument();
     for (let m = 2; m <= 5; m++) await user.click(screen.getByRole('button', { name: 'Save match' }));
     expect(screen.getByRole('heading', { name: 'Final standings' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Finish' }));
-    expect(screen.getByRole('button', { name: 'Start Americano' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Game' })).toBeInTheDocument();
     expect(stored().americano).toBeNull();
   });
 });
@@ -407,9 +407,9 @@ describe('king of the court', () => {
     await user.click(screen.getByRole('button', { name: /^King of the Court/ }));
     expect(document.documentElement.dataset.mode).toBe('king');
     await addPlayers(user, ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus']);
-    await user.click(within(screen.getByRole('group', { name: 'Challenge: first to' })).getByRole('button', { name: '3' }));
-    await user.click(within(screen.getByRole('group', { name: 'Points per hold' })).getByRole('button', { name: '10' }));
-    await user.click(screen.getByRole('button', { name: 'Start game' }));
+    await user.click(within(screen.getByRole('group', { name: 'Points to win a challenge' })).getByRole('button', { name: '3' }));
+    await user.click(within(screen.getByRole('group', { name: 'Points for holding the court' })).getByRole('button', { name: '10' }));
+    await user.click(screen.getByRole('button', { name: 'Start Game' }));
 
     expect(screen.getByRole('heading', { name: 'Challenge 1' })).toBeInTheDocument();
     expect(screen.getByText('Ana + Ben')).toBeInTheDocument();
@@ -431,8 +431,8 @@ describe('king of the court', () => {
 
     // Settings lock once a game is under way; home shows progress.
     await user.click(screen.getByRole('button', { name: 'Setup' }));
-    expect(within(screen.getByRole('group', { name: 'Points per hold' })).getByRole('button', { name: '1' })).toBeDisabled();
-    await user.click(screen.getByRole('button', { name: 'Resume game' }));
+    expect(within(screen.getByRole('group', { name: 'Points for holding the court' })).getByRole('button', { name: '1' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Resume Game' }));
 
     await user.click(screen.getByRole('button', { name: 'End game' }));
     const dialog = screen.getByRole('alertdialog');

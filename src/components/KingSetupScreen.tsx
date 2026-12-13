@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import OptionRow from './OptionRow';
 import PlayerList from './PlayerList';
 import { kingInProgress } from '../game';
 import type { Session } from '../types';
@@ -25,28 +26,6 @@ export default function KingSetupScreen(props: Props) {
   const challengeTo = resuming ? session.king!.challengeTo : session.kingChallengeTo;
   const holdPoints = resuming ? session.king!.holdPoints : session.kingHoldPoints;
 
-  const Option = (props: { label: string; choices: number[]; value: number; onPick: (n: number) => void }) => {
-    const { label, choices, value, onPick } = props;
-    return (
-      <div className="traitors">
-        <span>{label}</span>
-        <div className="choice-row" role="group" aria-label={label}>
-          {choices.map((n) => (
-            <button
-              key={n}
-              className={`chip${value === n ? ' on' : ''}`}
-              aria-pressed={value === n}
-              disabled={resuming}
-              onClick={() => onPick(n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      </div>
-    );
-  };
-
   return (
     <main className="screen setup">
       <BackLink label="Games" onClick={onHome} />
@@ -56,16 +35,18 @@ export default function KingSetupScreen(props: Props) {
 
       <PlayerList players={session.players} onAdd={onAdd} onRename={onRename} onRemove={onRemove} onError={setError} />
 
-      <Option
-        label="Challenge: first to"
+      <OptionRow
+        label="Points to win a challenge"
         choices={CHALLENGE_TO}
         value={challengeTo}
+        disabled={resuming}
         onPick={(n) => onOptions({ challengeTo: n })}
       />
-      <Option
-        label="Points per hold"
+      <OptionRow
+        label="Points for holding the court"
         choices={HOLD_POINTS}
         value={holdPoints}
+        disabled={resuming}
         onPick={(n) => onOptions({ holdPoints: n })}
       />
 
@@ -80,7 +61,7 @@ export default function KingSetupScreen(props: Props) {
           disabled={session.players.length < 4}
           onClick={() => setError(onStart())}
         >
-          {resuming ? 'Resume game' : 'Start game'}
+          {resuming ? 'Resume Game' : 'Start Game'}
         </button>
       </div>
 

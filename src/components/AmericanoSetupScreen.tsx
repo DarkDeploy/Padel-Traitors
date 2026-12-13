@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import OptionRow from './OptionRow';
 import PlayerList from './PlayerList';
 import { americanoInProgress } from '../game';
 import type { Session } from '../types';
@@ -32,22 +33,7 @@ export default function AmericanoSetupScreen(props: Props) {
 
       <PlayerList players={session.players} onAdd={onAdd} onRename={onRename} onRemove={onRemove} onError={setError} />
 
-      <div className="traitors">
-        <span>Points per match</span>
-        <div className="choice-row" role="group" aria-label="Points per match">
-          {POINTS.map((n) => (
-            <button
-              key={n}
-              className={`chip${points === n ? ' on' : ''}`}
-              aria-pressed={points === n}
-              disabled={resuming}
-              onClick={() => onPoints(n)}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-      </div>
+      <OptionRow label="Points per match" choices={POINTS} value={points} disabled={resuming} onPick={onPoints} />
 
       <div className="start">
         {error && (
@@ -56,7 +42,7 @@ export default function AmericanoSetupScreen(props: Props) {
           </p>
         )}
         <button className="btn btn-primary btn-block" disabled={session.players.length < 4} onClick={() => setError(onStart())}>
-          {resuming ? 'Resume Americano' : 'Start Americano'}
+          {resuming ? 'Resume Game' : 'Start Game'}
         </button>
       </div>
 
