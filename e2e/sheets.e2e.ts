@@ -94,6 +94,7 @@ describe('bottom sheets', () => {
     await openHelp(page);
     await page.touchscreen.tap(195, 20);
     await sheet(page).waitFor({ state: 'detached', timeout: 2000 });
+    await page.waitForTimeout(400); // a person takes a moment before opening it again
 
     const { x, y } = await openHelp(page);
     await drag(page, x, y, 60, 500, 300); // springs back

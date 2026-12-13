@@ -11,6 +11,21 @@ interface Props {
   onExit: () => void;
 }
 
+/** A score with − and + either side. Defined once, so the buttons stay put while you tap them. */
+function Score({ label, value, total, onChange }: { label: string; value: number; total: number; onChange: (n: number) => void }) {
+  return (
+    <div className="stepper">
+      <button className="btn btn-round" aria-label={`Fewer points for ${label}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
+        −
+      </button>
+      <output aria-label={`Points for ${label}`}>{value}</output>
+      <button className="btn btn-round" aria-label={`More points for ${label}`} disabled={value >= total} onClick={() => onChange(value + 1)}>
+        +
+      </button>
+    </div>
+  );
+}
+
 export default function AmericanoScreen({ state, nameOf, onRecord, onUndo, onFinish, onExit }: Props) {
   const matches = schedule(state.playerIds.length);
   const i = nextMatchIndex(state);
@@ -22,17 +37,6 @@ export default function AmericanoScreen({ state, nameOf, onRecord, onUndo, onFin
   const names = (pair: readonly number[]) => pair.map((p) => nameOf(state.playerIds[p]));
   const table = standings(state);
 
-  const Score = ({ label, value, onChange }: { label: string; value: number; onChange: (n: number) => void }) => (
-    <div className="stepper">
-      <button className="btn btn-round" aria-label={`Fewer points for ${label}`} disabled={value <= 0} onClick={() => onChange(value - 1)}>
-        −
-      </button>
-      <output aria-label={`Points for ${label}`}>{value}</output>
-      <button className="btn btn-round" aria-label={`More points for ${label}`} disabled={value >= total} onClick={() => onChange(value + 1)}>
-        +
-      </button>
-    </div>
-  );
 
   return (
     <main className="screen americano">
@@ -46,12 +50,12 @@ export default function AmericanoScreen({ state, nameOf, onRecord, onUndo, onFin
         <section className="match">
           <div className="pair">
             <p className="pair-names">{names(match.a).join(' + ')}</p>
-            <Score label={names(match.a).join(' and ')} value={pointsA} onChange={setPointsA} />
+            <Score label={names(match.a).join(' and ')} value={pointsA} total={total} onChange={setPointsA} />
           </div>
           <p className="versus label">vs</p>
           <div className="pair">
             <p className="pair-names">{names(match.b).join(' + ')}</p>
-            <Score label={names(match.b).join(' and ')} value={pointsB} onChange={(n) => setPointsA(total - n)} />
+            <Score label={names(match.b).join(' and ')} value={pointsB} total={total} onChange={(n) => setPointsA(total - n)} />
           </div>
           <p className="muted small center">
             Scores add up to {total}.{match.out.length > 0 ? ` Sitting out: ${names(match.out).join(', ')}.` : ''}

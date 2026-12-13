@@ -22,6 +22,16 @@ const CUSTOM_DEVICES: Record<string, (typeof devices)[string]> = {
     hasTouch: true,
     defaultBrowserType: 'webkit',
   },
+  // A folding phone's cover screen; also roughly what a normal phone has left
+  // once the browser's text size is turned up to 140%.
+  'Narrow phone (280px)': {
+    userAgent: devices['Pixel 5'].userAgent,
+    viewport: { width: 280, height: 653 },
+    deviceScaleFactor: 3,
+    isMobile: true,
+    hasTouch: true,
+    defaultBrowserType: 'chromium',
+  },
 };
 const deviceFor = (name: string) => CUSTOM_DEVICES[name] ?? devices[name];
 export const SEVEN = ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus'];
@@ -64,6 +74,7 @@ export async function openApp(
     reducedMotion: options.reducedMotion ? 'reduce' : 'no-preference',
   });
   const page = await context.newPage();
+  tapAtHumanSpeed(page);
   const problems: string[] = [];
   page.on('pageerror', (e) => problems.push(`pageerror: ${e.message}`));
   page.on('console', (m) => {
@@ -79,6 +90,34 @@ export async function openApp(
     await page.locator('main').waitFor();
   }
   return { page, context, problems, close: () => context.close() };
+}
+
+/**
+ * The app ignores taps for about a third of a second after the screen changes, so an
+ * accidental double tap can't press what has just appeared. Nobody deliberately
+ * taps two different things that fast, so the tests tap at human speed too.
+ * (Raw page.mouse and page.touchscreen calls are not slowed: the double-tap
+ * tests use those.)
+ */
+const HUMAN_GAP_MS = 400;
+const lastAction = new WeakMap<Page, number>();
+function tapAtHumanSpeed(page: Page) {
+  const proto = Object.getPrototypeOf(page.locator('html'));
+  if (proto.humanPaced) return;
+  proto.humanPaced = true;
+  for (const method of ['click', 'tap', 'dblclick', 'press'] as const) {
+    const original = proto[method];
+    proto[method] = async function (this: Locator, ...args: unknown[]) {
+      const owner = this.page();
+      const since = Date.now() - (lastAction.get(owner) ?? 0);
+      if (method !== 'press' && since < HUMAN_GAP_MS) await owner.waitForTimeout(HUMAN_GAP_MS - since);
+      try {
+        return await original.apply(this, args);
+      } finally {
+        lastAction.set(owner, Date.now());
+      }
+    };
+  }
 }
 
 export async function seed(page: Page, session: Session | string) {

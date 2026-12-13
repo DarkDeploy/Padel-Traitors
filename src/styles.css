@@ -450,6 +450,13 @@ input::placeholder {
   white-space: nowrap;
 }
 
+/* Folding phones' cover screens, or text size turned right up. */
+@media (max-width: 310px) {
+  .setup .brand {
+    font-size: 1.2rem;
+  }
+}
+
 .home {
   justify-content: center;
   gap: 8px;
@@ -700,6 +707,13 @@ input::placeholder {
   max-width: 460px;
 }
 
+/* Phone on its side: plenty of width and very little height, so the card spreads out. */
+@media (orientation: landscape) and (max-height: 480px) {
+  .hold-fit {
+    max-width: 720px;
+  }
+}
+
 /* Short screens (small phones, or Safari with its toolbars showing): tighten the card. */
 @media (max-height: 640px) {
   .hold-overlay {
@@ -919,6 +933,7 @@ input::placeholder {
 
 .row-actions {
   display: flex;
+  flex-wrap: wrap; /* on a very narrow screen the two buttons stack */
   gap: 10px;
   margin-top: 6px;
 }

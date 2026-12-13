@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { armTapGuard } from '../tapGuard';
 import { createPortal } from 'react-dom';
 
 interface Props {
@@ -25,6 +26,16 @@ export default function Sheet({ labelledBy, role = 'dialog', className, children
     measure();
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
+  }, []);
+  // A sheet appears under the finger that opened it, and uncovers buttons when it
+  // goes: either way a double tap must not press what it did not mean to.
+  const sliding = useRef(false);
+  useLayoutEffect(() => {
+    armTapGuard();
+    return () => {
+      // Whisked away without sliding out: what was underneath is suddenly exposed.
+      if (!sliding.current) armTapGuard();
+    };
   }, []);
   const drag = useRef<{ id: number; startY: number; samples: { y: number; t: number }[] } | null>(null);
 
@@ -56,6 +67,8 @@ export default function Sheet({ labelledBy, role = 'dialog', className, children
   /** Slide out, then unmount. */
   function dismiss() {
     if (phase === 'closing') return;
+    sliding.current = true;
+    armTapGuard();
     setPhase('closing');
     setDragY(sheet.current?.offsetHeight ?? window.innerHeight);
     window.setTimeout(onClose, 260);

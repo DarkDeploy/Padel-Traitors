@@ -74,6 +74,8 @@ npm run preview    # serve the production build locally
 - **Rules** (`*.test.ts`): fair Traitor rotation, missions and dares, the Americano schedule, King of the Court's queue and scoring, the leaderboard, resets and saved-data validation.
 - **Monkey test** (`src/monkey.test.ts`): 16,000 random valid actions across all three games. After every step the saved state must still load, the leaderboard must add up, and points may only go down on an undo or reset.
 - **Screens** (`src/App*.test.tsx`): whole flows tapped through the real components, including a full seven-player day.
+- **Double taps** (`src/tapGuard.test.tsx`): an accidental double tap never confirms a reset, answers "Who won?", or records a match twice.
+- **Edge cases** (`src/edges.test.ts`): boundaries, tie-breaks and damaged saved data, found by deliberately breaking the rules one small change at a time and adding a test for each break nothing noticed.
 
 `npm run test:e2e` needs a browser once (`npx playwright install chromium`) and takes a few minutes. It runs the production build on emulated phones, from a 320-pixel-wide iPhone SE up to a tablet, with real touch input:
 
@@ -82,6 +84,9 @@ npm run preview    # serve the production build locally
 - **Touch** (`e2e/traitors.e2e.ts`, `e2e/sheets.e2e.ts`): hold-to-view with a wandering finger, sheet drags and flicks, the page lock behind sheets.
 - **Games** (`e2e/games.e2e.ts`): Americano, King of the Court, the leaderboard and resets end to end.
 - **Resilience** (`e2e/resilience.e2e.ts`): corrupt or outdated saved data, a browser that refuses to save, refreshes at every stage, offline play, reduced motion, colour contrast.
+- **Real people** (`e2e/realworld.e2e.ts`): double taps on every button that changes the screen, a second finger during hold-to-view, an interrupted touch, unusual names, the phone turned sideways.
+
+The app ignores taps for about a third of a second after the screen changes (`src/tapGuard.ts`), so the browser tests tap at human speed.
 
 ### Project layout
 
@@ -93,6 +98,7 @@ npm run preview    # serve the production build locally
 | `src/americano.ts`, `src/king.ts`, `src/leaderboard.ts` | Americano schedule and standings, King of the Court queue and scoring, and the day leaderboard. |
 | `src/storage.ts` | Saving, loading and validating the session in `localStorage`. |
 | `src/random.ts` | Unbiased random numbers from `crypto.getRandomValues`. |
+| `src/tapGuard.ts` | Ignores the second half of an accidental double tap. |
 | `src/components/` | Screens and the confirmation dialog. |
 
 ## Deployment (GitHub Pages)

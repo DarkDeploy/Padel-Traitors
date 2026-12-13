@@ -1,6 +1,7 @@
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import * as game from './game';
 import { clearSession, loadSession, saveSession } from './storage';
+import { armTapGuard, installTapGuard } from './tapGuard';
 import type { Mode, Session } from './types';
 import ConfirmDialog from './components/ConfirmDialog';
 import CorruptDataScreen from './components/CorruptDataScreen';
@@ -107,6 +108,25 @@ export default function App({ passDelayMs = 600 }: AppProps) {
     setShowBoard(false);
     setDialog(null);
   }
+
+  // Whenever a tap changes what is under the finger, ignore taps for a moment
+  // so an accidental double tap can't press the thing that has just appeared.
+  useEffect(installTapGuard, []);
+  const underFinger = [
+    session.phase,
+    dialog,
+    showBoard,
+    recheck?.step,
+    session.players.length,
+    session.current?.revealIndex,
+    session.americano?.results.filter((r) => r !== null).length,
+    session.king?.log.length,
+  ].join('|');
+  const firstRender = useRef(true);
+  useLayoutEffect(() => {
+    if (firstRender.current) firstRender.current = false;
+    else armTapGuard();
+  }, [underFinger]);
 
   // Theme the whole page by mode so the Americano screens get their own look.
   const mode =

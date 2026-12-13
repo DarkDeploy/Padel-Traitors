@@ -183,6 +183,71 @@ describe('layout extremes', () => {
     await app.close();
   });
 
+  it.each(['iPhone SE landscape', 'iPhone 13 landscape', 'Narrow phone (280px)'])(
+    'every screen still works on an awkward screen: %s',
+    async (device) => {
+      const app = await openApp(device);
+      const all = screens(LONG_NAMES);
+      const found: string[] = [];
+      for (const screen of ALL_SCREENS) {
+        await show(app.page, all, screen);
+        for (const problem of await problemsOn(app.page, screen)) found.push(`${screen}: ${problem}`);
+      }
+      expect(found).toEqual([]);
+      expect(app.problems).toEqual([]);
+      await app.close();
+    },
+    120_000,
+  );
+
+  it('copes with a very long day: 12 players, 25 Traitors rounds, 3 Americanos and 3 King games', async () => {
+    const twelve = [...LONG_NAMES, 'Ana', 'Ben', 'Cal', 'Dee', 'Eli'];
+    let s = sessionWith(twelve);
+    for (let round = 0; round < 25; round++) {
+      s = advance(game.startRound(s).session!, 'revealed');
+      s = game.returnToSetup(game.setWinner(s, round % 3 ? 'faithful' : 'traitors'));
+    }
+    for (let n = 0; n < 3; n++) {
+      s = game.startAmericano(game.chooseMode(game.goHome(s), 'americano')).session!;
+      while (s.americano!.results.includes(null)) s = game.recordMatch(s, (n * 5 + s.americano!.results.indexOf(null)) % 17);
+      s = game.finishAmericano(s);
+    }
+    for (let n = 0; n < 3; n++) {
+      s = game.startKing(game.chooseMode(game.goHome(s), 'king')).session!;
+      for (let c = 0; c < 60; c++) s = game.recordChallenge(s, c % 3 ? 'held' : 'won');
+      s = game.finishKing(s);
+    }
+    s = game.goHome(s);
+    // Phone browsers allow about 5MB of saved data: a huge day must stay far below that.
+    expect(JSON.stringify(s).length).toBeLessThan(100_000);
+
+    const app = await openApp('iPhone SE', { session: s });
+    const { page } = app;
+    await page.getByRole('button', { name: 'Leaderboard', exact: true }).click();
+    await page.waitForTimeout(400);
+    expect(await problemsOn(page, 'leaderboard')).toEqual([]);
+    expect(await page.locator('.standings li').count()).toBe(12);
+
+    // The Scores sheet lists all 25 rounds and scrolls to the last one without leaving the screen.
+    await seed(page, game.chooseMode(s, 'traitors'));
+    await page.reload();
+    await page.getByRole('button', { name: 'Scores', exact: true }).click();
+    await page.waitForTimeout(500);
+    expect(await problemsOn(page, 'scores sheet')).toEqual([]);
+    const rounds = page.locator('.dialog .history li');
+    expect(await rounds.count()).toBe(25);
+    await rounds.last().scrollIntoViewIfNeeded();
+    const last = (await rounds.last().boundingBox())!;
+    expect(last.y).toBeGreaterThanOrEqual(0);
+    expect(last.y + last.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+    // And the app still deals the 26th round.
+    await page.getByRole('button', { name: 'Close', exact: true }).click();
+    await page.getByRole('button', { name: /^Start (Next )?Game$/ }).click();
+    await page.locator('.handover-name').waitFor();
+    expect(app.problems).toEqual([]);
+    await app.close();
+  });
+
   it('is usable on a tablet and a desktop window too', async () => {
     for (const device of ['iPad Mini', 'Desktop Chrome']) {
       const app = await openApp(device);

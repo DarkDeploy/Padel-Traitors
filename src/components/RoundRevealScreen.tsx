@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { armTapGuard } from '../tapGuard';
 import { getDare, getFaithfulMission } from '../missions';
 import WinRules from './WinRules';
 
@@ -19,6 +20,12 @@ const ordinal = (n: number) => `${n}${['th', 'st', 'nd', 'rd'][n % 100 > 10 && n
 /** Revealed in stages so the host can build a little suspense. */
 export default function RoundRevealScreen(props: Props) {
   const [step, setStep] = useState(0);
+  // Each stage puts a new button near the last one: a double tap must not skip a stage.
+  const shown = useRef(step);
+  useLayoutEffect(() => {
+    if (shown.current !== step) armTapGuard();
+    shown.current = step;
+  }, [step]);
   const faithful = getFaithfulMission(props.faithfulMissionId);
   const courtDare = getDare(props.courtDareId);
   const sideDare = props.sideDareId ? getDare(props.sideDareId) : undefined;

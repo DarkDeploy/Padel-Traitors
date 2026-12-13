@@ -1,4 +1,8 @@
 import '@testing-library/jest-dom/vitest';
+import { setTapGuardMs } from '../tapGuard';
+
+// The double-tap guard has its own tests; everywhere else tests tap as fast as they like.
+setTapGuardMs(0);
 
 // jsdom has no PointerEvent; give it one so pointer coordinates reach handlers.
 if (typeof window.PointerEvent === 'undefined') {
