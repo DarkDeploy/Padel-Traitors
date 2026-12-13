@@ -84,6 +84,7 @@ npm run preview    # serve the production build locally
 - **Touch** (`e2e/traitors.e2e.ts`, `e2e/sheets.e2e.ts`): hold-to-view with a wandering finger, sheet drags and flicks, the page lock behind sheets.
 - **Games** (`e2e/games.e2e.ts`): Americano, King of the Court, the leaderboard and resets end to end.
 - **Resilience** (`e2e/resilience.e2e.ts`): corrupt or outdated saved data, a browser that refuses to save, refreshes at every stage, offline play, reduced motion, colour contrast.
+- **Gremlins** (`e2e/monkey.e2e.ts`): about 5,000 random taps, holds, double taps, names, sheet drags and refreshes across 16 seeded runs, some at human speed and some frantic. After every step: no errors, saved data still loads, no role card left showing, no sheet stuck open.
 - **Real people** (`e2e/realworld.e2e.ts`): double taps on every button that changes the screen, a second finger during hold-to-view, an interrupted touch, unusual names, the phone turned sideways.
 
 The app ignores taps for about a third of a second after the screen changes (`src/tapGuard.ts`), so the browser tests tap at human speed.
