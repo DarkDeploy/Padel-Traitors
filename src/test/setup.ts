@@ -13,3 +13,6 @@ if (typeof window.PointerEvent === 'undefined') {
   }
   window.PointerEvent = PointerEvent as unknown as typeof window.PointerEvent;
 }
+
+// jsdom doesn't implement scrolling; the sheet restores the scroll position when it closes.
+window.scrollTo = () => {};

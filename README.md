@@ -59,11 +59,29 @@ Requires Node.js 20+.
 ```bash
 npm install
 npm run dev        # start the dev server
-npm test           # run unit and UI tests (Vitest)
+npm test           # unit, random-action and screen tests (Vitest + jsdom); gates every deploy
+npm run test:e2e   # builds, then drives the real app in Chromium at phone sizes (Playwright)
+npm run test:all   # both
 npm run typecheck  # TypeScript checks
 npm run build      # production build into dist/
 npm run preview    # serve the production build locally
 ```
+
+### Tests
+
+`npm test` runs in a few seconds and must pass before anything deploys:
+
+- **Rules** (`*.test.ts`): fair Traitor rotation, missions and dares, the Americano schedule, King of the Court's queue and scoring, the leaderboard, resets and saved-data validation.
+- **Monkey test** (`src/monkey.test.ts`): 16,000 random valid actions across all three games. After every step the saved state must still load, the leaderboard must add up, and points may only go down on an undo or reset.
+- **Screens** (`src/App*.test.tsx`): whole flows tapped through the real components, including a full seven-player day.
+
+`npm run test:e2e` needs a browser once (`npx playwright install chromium`) and takes a few minutes. It runs the production build on emulated phones, from a 320-pixel-wide iPhone SE up to a tablet, with real touch input:
+
+- **Role cards** (`e2e/cards.e2e.ts`): every mission and dare, with the longest names, fits each phone without being cut off.
+- **Layout** (`e2e/layout.e2e.ts`): every screen and sheet on every phone: nothing off the side, no overlapping or undersized buttons, the main action reachable.
+- **Touch** (`e2e/traitors.e2e.ts`, `e2e/sheets.e2e.ts`): hold-to-view with a wandering finger, sheet drags and flicks, the page lock behind sheets.
+- **Games** (`e2e/games.e2e.ts`): Americano, King of the Court, the leaderboard and resets end to end.
+- **Resilience** (`e2e/resilience.e2e.ts`): corrupt or outdated saved data, a browser that refuses to save, refreshes at every stage, offline play, reduced motion, colour contrast.
 
 ### Project layout
 

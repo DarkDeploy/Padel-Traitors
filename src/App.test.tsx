@@ -285,10 +285,14 @@ describe('playing and reveal', () => {
     await user.click(screen.getByRole('button', { name: 'Reveal' }));
     await user.click(screen.getByRole('button', { name: 'Reveal the Traitor' }));
     await user.click(screen.getByRole('button', { name: 'Reveal the Faithful mission' }));
+    // Leaving the reveal asks who won too, so the last round of the day counts.
     await user.click(screen.getByRole('button', { name: 'Edit players' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Who won?' })).getByRole('button', { name: 'Traitors' }));
+    expect(stored().rounds[1].winner).toBe('traitors');
+    expect(stored().phase).toBe('setup');
     await user.click(screen.getByRole('button', { name: 'Scores' }));
     const sheet = screen.getByRole('dialog', { name: 'Scores' });
-    expect(within(sheet).getByLabelText('Session score')).toHaveTextContent('Faithful 1 – 0 Traitors');
+    expect(within(sheet).getByLabelText('Session score')).toHaveTextContent('Faithful 1 – 1 Traitors');
     expect(within(sheet).getByText('Round 1')).toBeInTheDocument();
     expect(within(sheet).getByText(getFaithfulMission(firstMission)!.title)).toBeInTheDocument();
   });
@@ -302,6 +306,7 @@ describe('playing and reveal', () => {
     await user.click(screen.getByRole('button', { name: 'Reveal the Traitor' }));
     await user.click(screen.getByRole('button', { name: 'Reveal the Faithful mission' }));
     await user.click(screen.getByRole('button', { name: 'Edit players' }));
+    await user.click(screen.getByRole('button', { name: 'Skip' }));
     expect(screen.getByRole('button', { name: 'Start Next Game' })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Reset' }));
     const dialog = screen.getByRole('alertdialog');

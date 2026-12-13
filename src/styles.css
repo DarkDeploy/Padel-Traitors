@@ -692,9 +692,49 @@ input::placeholder {
   gap: 14px;
 }
 
-.hold-overlay .role-card {
+.hold-fit {
+  flex: none;
   width: 100%;
   max-width: 460px;
+}
+
+/* Short screens (small phones, or Safari with its toolbars showing): tighten the card. */
+@media (max-height: 640px) {
+  .hold-overlay {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(8px, env(safe-area-inset-bottom));
+  }
+
+  .hold-overlay .role-card {
+    padding: 16px 18px 14px;
+    gap: 8px;
+    border-radius: 22px;
+  }
+
+  .hold-overlay .role-header {
+    gap: 2px;
+    padding-bottom: 0;
+  }
+
+  .hold-overlay .role-name {
+    font-size: clamp(2rem, 10vw, 2.6rem);
+  }
+
+  .hold-overlay .card-section {
+    padding-top: 8px;
+    gap: 2px;
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .hold-overlay .card-section h3 {
+    font-size: 1.25rem;
+  }
+
+  .hold-overlay .mission-text {
+    font-size: 1rem;
+    line-height: 1.3;
+  }
 }
 
 

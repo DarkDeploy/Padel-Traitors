@@ -25,6 +25,7 @@ import WhoWonSheet from './components/WhoWonSheet';
 
 type Dialog =
   | 'next'
+  | 'leave'
   | 'abandon'
   | 'reveal'
   | 'endking'
@@ -267,7 +268,7 @@ export default function App({ passDelayMs = 600 }: AppProps) {
         traitors={game.traitorNames(session)}
         traitorCounts={game.traitorNames(session).map((n) => game.timesTraitor(session, n))}
         onNextGame={() => setDialog('next')}
-        onEditPlayers={() => update(game.returnToSetup)}
+        onEditPlayers={() => setDialog('leave')}
       />
     );
   } else {
@@ -307,12 +308,14 @@ export default function App({ passDelayMs = 600 }: AppProps) {
           First, agree out loud on one suspect.
         </ConfirmDialog>
       )}
-      {dialog === 'next' && current && (
+      {(dialog === 'next' || dialog === 'leave') && current && (
+        // Asked on the way out of every reveal, so the last round of the day is scored too.
         <WhoWonSheet
           round={current.round}
           onPick={(winner) => {
             setDialog(null);
-            apply((s) => game.startRound(game.setWinner(s, winner)));
+            if (dialog === 'next') apply((s) => game.startRound(game.setWinner(s, winner)));
+            else update((s) => game.returnToSetup(game.setWinner(s, winner)));
           }}
           onCancel={() => setDialog(null)}
         />

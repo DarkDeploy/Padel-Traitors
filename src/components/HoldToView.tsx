@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 
 interface Props {
   /** The secret content, shown only while the button is held down. */
@@ -13,6 +13,25 @@ export default function HoldToView({ children, onViewed, delayMs }: Props) {
   const [ready, setReady] = useState(delayMs <= 0);
   const [holding, setHolding] = useState(false);
   const pointerId = useRef<number | null>(null);
+  const fitted = useRef<HTMLDivElement>(null);
+
+  // The card can't be scrolled while a finger is holding the screen, so if it is
+  // taller than the phone it is shrunk to fit rather than cut off.
+  useLayoutEffect(() => {
+    const el = fitted.current;
+    if (!holding || !el) return;
+    const fit = () => {
+      el.style.transform = '';
+      const overlay = el.parentElement!;
+      const style = getComputedStyle(overlay);
+      const room = overlay.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
+      const scale = Math.min(1, room / el.offsetHeight);
+      el.style.transform = scale < 1 ? `scale(${scale})` : '';
+    };
+    fit();
+    window.addEventListener('resize', fit);
+    return () => window.removeEventListener('resize', fit);
+  }, [holding]);
 
   useEffect(() => {
     if (delayMs <= 0) return;
@@ -84,7 +103,9 @@ export default function HoldToView({ children, onViewed, delayMs }: Props) {
 
       {holding && (
         <div className="hold-overlay" role="dialog" aria-label="Your role">
-          {children}
+          <div className="hold-fit" ref={fitted}>
+            {children}
+          </div>
         </div>
       )}
     </>

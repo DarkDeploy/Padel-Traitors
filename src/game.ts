@@ -56,7 +56,17 @@ export function addPlayer(session: Session, name: string, id: string = createId(
   return { session: { ...session, players: [...session.players, { id, name: name.trim() }] } };
 }
 
-/** Renaming carries the player's Traitor history over to the new name. */
+/** True when this (normalised) name appears in Traitor history, a past round or a banked game. */
+function hasRecords(session: Session, key: string): boolean {
+  const matches = (name: string) => normaliseName(name) === key;
+  return (
+    key in session.history ||
+    session.rounds.some((r) => r.players.some(matches)) ||
+    session.results.some((r) => r.scores.some((score) => matches(score.name)))
+  );
+}
+
+/** Renaming carries the player's Traitor history, past rounds and banked scores over to the new name. */
 export function renamePlayer(session: Session, id: string, name: string): Result {
   if (!inSetup(session)) return { error: 'Return to setup to change players.' };
   const player = session.players.find((p) => p.id === id);
@@ -66,28 +76,45 @@ export function renamePlayer(session: Session, id: string, name: string): Result
 
   const from = normaliseName(player.name);
   const to = normaliseName(name);
+  // Records are kept by name. Taking the name of someone who has already played
+  // (and since left) would merge two people's scores, so it isn't allowed.
+  if (from !== to && hasRecords(session, to)) return { error: `${name.trim()} has already played today.` };
   let { history, previousTraitors } = session;
   if (from !== to) {
     history = { ...history };
     if (history[from]) history[to] = history[from];
-    else delete history[to];
     delete history[from];
-    previousTraitors = previousTraitors.filter((n) => n !== to).map((n) => (n === from ? to : n));
+    previousTraitors = previousTraitors.map((n) => (n === from ? to : n));
   }
+  // Past rounds and banked games are kept by name, so they follow the rename too.
+  const display = name.trim();
+  const rename = (n: string) => (normaliseName(n) === from ? display : n);
   return {
     session: {
       ...session,
       history,
       previousTraitors,
-      players: session.players.map((p) => (p.id === id ? { ...p, name: name.trim() } : p)),
+      players: session.players.map((p) => (p.id === id ? { ...p, name: display } : p)),
+      rounds: session.rounds.map((r) => ({ ...r, players: r.players.map(rename), traitors: r.traitors.map(rename) })),
+      results: session.results.map((r) => ({
+        ...r,
+        scores: r.scores.map((score) => ({ ...score, name: rename(score.name) })),
+      })),
     },
   };
 }
 
-/** Removing a player keeps their history, so re-adding the same name picks it back up. */
+/**
+ * Removing a player keeps their history, so re-adding the same name picks it
+ * back up. An Americano or King of the Court game they are part of can't carry
+ * on without them, so it is banked first, while their name still resolves.
+ */
 export function removePlayer(session: Session, id: string): Session {
   if (!inSetup(session)) return session;
-  return { ...session, players: session.players.filter((p) => p.id !== id) };
+  let s = session;
+  if (s.americano?.playerIds.includes(id)) s = bankAmericano(s);
+  if (s.king?.order.includes(id)) s = bankKing(s);
+  return { ...s, players: s.players.filter((p) => p.id !== id) };
 }
 
 export function setTraitorCount(session: Session, traitorCount: number): Session {
