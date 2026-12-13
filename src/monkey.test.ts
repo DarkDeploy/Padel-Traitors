@@ -15,7 +15,7 @@ import { parseSession } from './storage';
 import { seededRandomInt } from './test/seeded';
 import type { Session } from './types';
 
-const NAMES = ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jon', 'Kit', 'Lou'];
+const NAMES = ['Ana', 'Ben', 'Cal', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jon', 'Kit', 'Lou', 'Constructor', '__proto__'];
 
 type Action = { name: string; run: (s: Session) => Session };
 

@@ -43,6 +43,18 @@ export function validateConfig(playerCount: number, traitorCount: number): strin
 
 const emptyHistory = (): PlayerHistory => ({ timesTraitor: 0, fairShare: 0, roundsPlayed: 0 });
 
+/**
+ * History is kept by name, and every plain object already "has" names such as
+ * constructor or toString. These two read and write real entries only, so a
+ * player with a name like that (or __proto__) is treated like anyone else.
+ */
+export const historyOf = (history: TraitorHistory, key: string): PlayerHistory | undefined =>
+  Object.prototype.hasOwnProperty.call(history, key) ? history[key] : undefined;
+
+export function setHistory(history: TraitorHistory, key: string, value: PlayerHistory): void {
+  Object.defineProperty(history, key, { value, enumerable: true, writable: true, configurable: true });
+}
+
 // Scores are compared at fixed precision so floating-point noise never breaks a genuine tie.
 const toScore = (value: number) => Math.round(value * 1e6);
 
@@ -54,7 +66,7 @@ export function selectTraitors(input: AllocationInput, randomInt: RandomInt = cr
 
   const previous = new Set(previousTraitorIds);
   const scored = shuffle(playerIds, randomInt).map((id) => {
-    const h = history[id] ?? emptyHistory();
+    const h = historyOf(history, id) ?? emptyHistory();
     const penalty = previous.has(id) ? CONSECUTIVE_PENALTY : 0;
     return { id, score: toScore(h.timesTraitor - h.fairShare + penalty) };
   });
@@ -73,12 +85,12 @@ export function recordRound(
   const share = traitorIds.length / playerIds.length;
   const next: TraitorHistory = { ...history };
   for (const id of playerIds) {
-    const h = history[id] ?? emptyHistory();
-    next[id] = {
+    const h = historyOf(history, id) ?? emptyHistory();
+    setHistory(next, id, {
       timesTraitor: h.timesTraitor + (traitors.has(id) ? 1 : 0),
       fairShare: h.fairShare + share,
       roundsPlayed: h.roundsPlayed + 1,
-    };
+    });
   }
   return next;
 }

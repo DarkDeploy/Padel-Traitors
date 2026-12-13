@@ -73,6 +73,20 @@ export async function openApp(
     ...deviceFor(device),
     reducedMotion: options.reducedMotion ? 'reduce' : 'no-preference',
   });
+  // The app uses each phone's own system font, which is not the font on the test
+  // machine. E2E_FONT="DejaVu Sans" re-runs everything in a much wider font to
+  // prove the layouts have room to spare.
+  if (process.env.E2E_FONT) {
+    await context.addInitScript((family) => {
+      const add = () => {
+        const style = document.createElement('style');
+        style.textContent = `:root { --font: '${family}' !important; --display: '${family}' !important; } * { font-family: '${family}' !important; }`;
+        document.head.appendChild(style);
+      };
+      if (document.head) add();
+      else document.addEventListener('DOMContentLoaded', add);
+    }, process.env.E2E_FONT);
+  }
   const page = await context.newPage();
   tapAtHumanSpeed(page);
   const problems: string[] = [];

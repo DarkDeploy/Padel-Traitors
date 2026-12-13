@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import OptionRow from './OptionRow';
 import PlayerList from './PlayerList';
-import { americanoInProgress } from '../game';
+import { americanoInProgress, americanoResumable } from '../game';
 import type { Session } from '../types';
 import BackLink from './BackLink';
 
@@ -21,8 +21,9 @@ const POINTS = [12, 16, 20, 24];
 export default function AmericanoSetupScreen(props: Props) {
   const { session, onAdd, onRename, onRemove, onPoints, onStart, onHome, onReset } = props;
   const [error, setError] = useState<string | null>(null);
-  const resuming = americanoInProgress(session);
-  const points = session.americano?.pointsPerMatch ?? session.americanoPoints;
+  // Only "Resume" when Start really will carry on: a changed player list means a new game.
+  const resuming = americanoInProgress(session) && americanoResumable(session);
+  const points = resuming ? session.americano!.pointsPerMatch : session.americanoPoints;
 
   return (
     <main className="screen setup">

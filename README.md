@@ -75,6 +75,7 @@ npm run preview    # serve the production build locally
 - **Monkey test** (`src/monkey.test.ts`): 16,000 random valid actions across all three games. After every step the saved state must still load, the leaderboard must add up, and points may only go down on an undo or reset.
 - **Screens** (`src/App*.test.tsx`): whole flows tapped through the real components, including a full seven-player day.
 - **Double taps** (`src/tapGuard.test.tsx`): an accidental double tap never confirms a reset, answers "Who won?", or records a match twice.
+- **Hardening** (`src/hardening.test.tsx`): the same link open in two tabs, "Resume Game" only when it really resumes, names like "Constructor", autocorrect off on name boxes.
 - **Edge cases** (`src/edges.test.ts`): boundaries, tie-breaks and damaged saved data, found by deliberately breaking the rules one small change at a time and adding a test for each break nothing noticed.
 
 `npm run test:e2e` needs a browser once (`npx playwright install chromium`) and takes a few minutes. It runs the production build on emulated phones, from a 320-pixel-wide iPhone SE up to a tablet, with real touch input:
@@ -88,6 +89,8 @@ npm run preview    # serve the production build locally
 - **Real people** (`e2e/realworld.e2e.ts`): double taps on every button that changes the screen, a second finger during hold-to-view, an interrupted touch, unusual names, the phone turned sideways.
 
 The app ignores taps for about a third of a second after the screen changes (`src/tapGuard.ts`), so the browser tests tap at human speed.
+
+The app uses each phone's own system font. `E2E_FONT="DejaVu Sans" npm run test:e2e` repeats the browser tests in a much wider font to show the layouts have room to spare.
 
 ### Project layout
 

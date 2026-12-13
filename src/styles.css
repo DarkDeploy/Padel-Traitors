@@ -691,6 +691,9 @@ input::placeholder {
   inset: 0;
   z-index: 20;
   pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
   background: var(--bg);
   overflow: hidden;
   padding: max(12px, env(safe-area-inset-top)) 16px max(12px, env(safe-area-inset-bottom));

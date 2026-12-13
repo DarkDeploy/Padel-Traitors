@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import * as game from './game';
-import { clearSession, loadSession, saveSession } from './storage';
+import { clearSession, loadSession, saveSession, STORAGE_KEY } from './storage';
 import { armTapGuard, installTapGuard } from './tapGuard';
 import type { Mode, Session } from './types';
 import ConfirmDialog from './components/ConfirmDialog';
@@ -109,12 +109,47 @@ export default function App({ passDelayMs = 600 }: AppProps) {
     setDialog(null);
   }
 
+  // The same link opened twice gives two copies of the app sharing one saved game.
+  // A copy left in the background must never carry on from what it remembers and
+  // overwrite newer play, so it re-reads the saved game whenever it comes back to
+  // the front, and whenever another copy saves.
+  const savingWorks = useRef(true);
+  savingWorks.current = !saveFailed;
+  useEffect(() => {
+    const catchUp = () => {
+      // If this browser is refusing to save, what is in memory is the only copy.
+      if (!savingWorks.current) return;
+      const loaded = loadSession();
+      if (loaded.status !== 'ok') return;
+      if (JSON.stringify(loaded.session) === JSON.stringify(latest.current)) return;
+      latest.current = loaded.session;
+      setSession(loaded.session);
+      setCorrupt(false);
+      setDialog(null);
+      setRecheck(null);
+      setShowBoard(false);
+    };
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') catchUp();
+    };
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === null || e.key === STORAGE_KEY) catchUp();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', catchUp);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', catchUp);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
   // Whenever a tap changes what is under the finger, ignore taps for a moment
   // so an accidental double tap can't press the thing that has just appeared.
   useEffect(installTapGuard, []);
   const underFinger = [
     session.phase,
-    dialog,
     showBoard,
     recheck?.step,
     session.players.length,

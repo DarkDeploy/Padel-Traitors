@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import OptionRow from './OptionRow';
 import PlayerList from './PlayerList';
-import { kingInProgress } from '../game';
+import { kingResumable } from '../game';
 import type { Session } from '../types';
 import BackLink from './BackLink';
 
@@ -22,7 +22,8 @@ const HOLD_POINTS = [1, 3, 5, 10];
 export default function KingSetupScreen(props: Props) {
   const { session, onAdd, onRename, onRemove, onOptions, onStart, onHome, onReset } = props;
   const [error, setError] = useState<string | null>(null);
-  const resuming = kingInProgress(session);
+  // Only "Resume" when Start really will carry on: a changed player list means a new game.
+  const resuming = kingResumable(session);
   const challengeTo = resuming ? session.king!.challengeTo : session.kingChallengeTo;
   const holdPoints = resuming ? session.king!.holdPoints : session.kingHoldPoints;
 

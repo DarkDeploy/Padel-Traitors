@@ -1,4 +1,4 @@
-import { recordRound, selectTraitors, validateConfig } from './allocation';
+import { historyOf, recordRound, selectTraitors, setHistory, validateConfig } from './allocation';
 import { createAmericano, nextMatchIndex, standings } from './americano';
 import { createKing, kingStandings, type Outcome } from './king';
 import { COURT_DARES, FAITHFUL_MISSIONS, pickMission, SIDE_DARES } from './missions';
@@ -60,7 +60,7 @@ export function addPlayer(session: Session, name: string, id: string = createId(
 function hasRecords(session: Session, key: string): boolean {
   const matches = (name: string) => normaliseName(name) === key;
   return (
-    key in session.history ||
+    historyOf(session.history, key) !== undefined ||
     session.rounds.some((r) => r.players.some(matches)) ||
     session.results.some((r) => r.scores.some((score) => matches(score.name)))
   );
@@ -82,7 +82,8 @@ export function renamePlayer(session: Session, id: string, name: string): Result
   let { history, previousTraitors } = session;
   if (from !== to) {
     history = { ...history };
-    if (history[from]) history[to] = history[from];
+    const carried = historyOf(history, from);
+    if (carried) setHistory(history, to, carried);
     delete history[from];
     previousTraitors = previousTraitors.map((n) => (n === from ? to : n));
   }
@@ -226,7 +227,7 @@ export function scores(session: Session): { faithful: number; traitors: number }
 
 /** How many rounds this player has been a Traitor, including the current one. */
 export function timesTraitor(session: Session, name: string): number {
-  return session.history[normaliseName(name)]?.timesTraitor ?? 0;
+  return historyOf(session.history, normaliseName(name))?.timesTraitor ?? 0;
 }
 
 /** Ends the round: the missions and the Traitors are shown to everyone. */
@@ -264,12 +265,7 @@ export function startAmericano(session: Session): Result {
   const pointsPerMatch = session.americanoPoints;
   if (session.players.length < 4) return { error: 'Americano needs at least four players.' };
   const ids = session.players.map((p) => p.id);
-  const resumable =
-    session.americano &&
-    session.americano.playerIds.length === ids.length &&
-    session.americano.playerIds.every((id) => ids.includes(id)) &&
-    nextMatchIndex(session.americano) !== -1;
-  if (resumable) return { session: { ...session, phase: 'americano' } };
+  if (americanoResumable(session)) return { session: { ...session, phase: 'americano' } };
   return { session: { ...bankAmericano(session), phase: 'americano', americano: createAmericano(ids, pointsPerMatch) } };
 }
 
@@ -298,6 +294,20 @@ export function undoMatch(session: Session): Session {
 export function finishAmericano(session: Session): Session {
   if (session.phase !== 'americano') return session;
   return { ...bankAmericano(session), phase: 'americano-setup' };
+}
+
+const sameRoster = (session: Session, ids: readonly string[]) =>
+  ids.length === session.players.length && ids.every((id) => session.players.some((p) => p.id === id));
+
+/** True when Start would carry on the Americano that is there: same players, matches still to play. */
+export function americanoResumable(session: Session): boolean {
+  const a = session.americano;
+  return !!a && sameRoster(session, a.playerIds) && nextMatchIndex(a) !== -1;
+}
+
+/** True when Start would carry on the King of the Court game that is there: same players, something recorded. */
+export function kingResumable(session: Session): boolean {
+  return kingInProgress(session) && sameRoster(session, session.king!.order);
 }
 
 /** True when an Americano has at least one match recorded and matches still to play. */
@@ -358,10 +368,7 @@ export function startKing(session: Session): Result {
   if (session.phase !== 'king-setup') return { error: 'Return to setup first.' };
   if (session.players.length < 4) return { error: 'King of the Court needs at least four players.' };
   const ids = session.players.map((p) => p.id);
-  const k = session.king;
-  if (kingInProgress(session) && k!.order.length === ids.length && k!.order.every((id) => ids.includes(id))) {
-    return { session: { ...session, phase: 'king' } };
-  }
+  if (kingResumable(session)) return { session: { ...session, phase: 'king' } };
   const banked = bankKing(session);
   return {
     session: { ...banked, phase: 'king', king: createKing(ids, session.kingChallengeTo, session.kingHoldPoints) },

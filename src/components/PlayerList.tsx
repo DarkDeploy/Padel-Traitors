@@ -34,6 +34,8 @@ export default function PlayerList({ players, onAdd, onRename, onRemove, onError
           maxLength={MAX_NAME_LENGTH}
           placeholder="Player name"
           autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
           autoCapitalize="words"
           enterKeyHint="done"
           onChange={(e) => {
@@ -97,6 +99,9 @@ function PlayerRow({
             maxLength={MAX_NAME_LENGTH}
             autoFocus
             autoComplete="off"
+            autoCorrect="off"
+            spellCheck={false}
+            autoCapitalize="words"
             enterKeyHint="done"
             onChange={(e) => setDraft(e.target.value)}
             onBlur={() => save()}
@@ -115,7 +120,7 @@ function PlayerRow({
   return (
     <li className="player">
       <span className="avatar" aria-hidden="true">
-        {player.name.trim().charAt(0).toUpperCase()}
+        {(Array.from(player.name.trim())[0] ?? '').toUpperCase()}
       </span>
       <button
         className="player-name"

@@ -11,6 +11,8 @@ interface Props {
   onExit: () => void;
 }
 
+const SERVES: Record<number, string> = { 3: 'three', 4: 'four', 5: 'five', 6: 'six' };
+
 /** A score with − and + either side. Defined once, so the buttons stay put while you tap them. */
 function Score({ label, value, total, onChange }: { label: string; value: number; total: number; onChange: (n: number) => void }) {
   return (
@@ -91,7 +93,9 @@ export default function AmericanoScreen({ state, nameOf, onRecord, onUndo, onFin
             Finish
           </button>
         ) : (
-          <p className="muted small center">First to {total}, rally scoring. Each player serves four.</p>
+          <p className="muted small center">
+            Play {total} points, rally scoring. Each player serves {SERVES[total / 4] ?? total / 4}.
+          </p>
         )}
         {i !== 0 && (
           <button className="btn-text" onClick={onUndo}>
